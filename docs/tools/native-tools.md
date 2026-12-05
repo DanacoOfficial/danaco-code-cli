@@ -1,3 +1,14 @@
+<!-- Copyright (c) 2026 Danaco Official | Danaco Holding Group Sp. z o.o. All rights reserved. -->
+<!-- Use is subject to license terms: see the LICENSE file or https://www.danaco-group.pl -->
+<!-- https://github.com/DanacoOfficial | support@danaco-group.pl -->
+<!-- -->
+<!-- Module:           docs/tools/native-tools.md -->
+<!-- Responsibility:   Documents native-tools.md. -->
+<!-- Dependencies:     none -->
+<!-- Author:           Danaco Official -->
+<!-- Version:          1.1.0, 2026-12-05 -->
+<!-- License:          see the LICENSE file or https://www.danaco-group.pl -->
+
 <!--
 Dokument:         Narzędzia wbudowane Danaco Code CLI
 Odpowiedzialność: Dokument opisuje skład narzędzi wbudowanych, model pracy w tle, wykaz startowy, mechanizm przenoszenia kodu, widoki dla Operatora, panel zadań oraz zmienne konfiguracji.
@@ -46,9 +57,9 @@ Pola wejścia w nazwach pierwowzoru obsługuje `src/tools/bridge/prototype-field
 |---|---|---|---|
 | `SearchWeb` | `blocked_domains` (tablica domen, bez limitu długości) | dopisane do `exclude_sites` do jego limitu 10 domen | wyniki z domen zablokowanych i ich poddomen są usuwane |
 | `SearchWeb` | `allowed_domains` z jedną domeną | `site` | zostają wyniki z domeny i jej poddomen |
-| `SearchWeb` | `allowed_domains` z kilkoma domenami, iloczyn zapytań i domen do `DANACO_TOOLS_WEB_SEARCH_QUERIES_MAX` | `queries`: każde zapytanie osobno dla każdej domeny z operatorem `site:` | jak wyżej |
+| `SearchWeb` | `allowed_domains` z kilkoma domenami, iloczyn zapytań i domen do `DANACO_CODE_CLI_TOOLS_WEB_SEARCH_QUERIES_MAX` | `queries`: każde zapytanie osobno dla każdej domeny z operatorem `site:` | jak wyżej |
 | `SearchWeb` | `allowed_domains`, iloczyn zapytań i domen ponad limit | zapytania bez operatora, `limit` równy największej liczbie wyników, o ile wywołanie go nie podaje | jak wyżej |
-| `Fetch` | `prompt` | pomijane w wywołaniu; wartość wraca w danych potwierdzenia (`data.prompt`) | tekst wyniku to odpowiedź małego modelu katalogu (kod `h1`, zmienna `DANACO_MODELS_HAIKU`) na `prompt` dla treści strony do 100 000 znaków; dane mają pola `prompt` i `extracted`, a pełna treść strony zostaje w pliku wyniku |
+| `Fetch` | `prompt` | pomijane w wywołaniu; wartość wraca w danych potwierdzenia (`data.prompt`) | tekst wyniku to odpowiedź małego modelu katalogu (kod `h1`, zmienna `DANACO_CODE_CLI_MODELS_HAIKU`) na `prompt` dla treści strony do 100 000 znaków; dane mają pola `prompt` i `extracted`, a pełna treść strony zostaje w pliku wyniku |
 
 Wynik przefiltrowany po domenach ma wiersz `Domain filter (…): kept N of M results.` i numerację od pierwszego numeru strony wyników. Gdy model wyciągu nie odpowie, wynik `Fetch` ma treść strony poprzedzoną wierszem o niezastosowanym `prompt`. Nazwa domeny spoza wzorca, wartość niebędąca tablicą, `site` razem z `allowed_domains` albo lista domen razem z `format` równym `json` lub polem `fields` kończy wywołanie błędem `invalid_argument` przed przekazaniem.
 
@@ -59,10 +70,10 @@ Dawne porty narzędzi (`src/tools/files`, `shell`, `git`, `lsp`, `web`, `cron`, 
 1. Wywołanie narzędzia natywnego wraca od razu z potwierdzeniem przyjęcia: identyfikator zadania `work-N`, stan `queued` albo `running`. Wywołanie odrzucone (na przykład błędne argumenty albo pełna kolejka, kod `queue_full`) wraca ze stanem `rejected`, kodem błędu i wskazówką. Tryb pierwszoplanowy nie istnieje.
 2. Zadanie wykonuje wykonawca rdzenia (`Executor.submit` w `src/tools/native/core/executor.ts`). Wynik wchodzi do rozmowy sam, jako zdarzenie doręczenia `result`, przed następnym żądaniem do modelu (`src/engine/loop.ts`, funkcja `injectDeliveries`). Model nie odpytuje stanu i nie czeka: kontynuuje inną pracę albo kończy turę.
 3. Zadanie dłuższe niż próg timera dostaje zdarzenia `timer` ze stanem, powtarzane co ustalony odstęp, aż do zakończenia.
-4. Wynik w kontekście ma domyślnie do 1000 znaków. Pełny wynik leży w pliku `<DANACO_SESSION>/native/results/work-N.txt`. Parametr wywołania `max_chars` zmienia limit jednego wywołania w granicach `DANACO_TOOLS_CORE_RESULT_LIMIT_MAX`.
+4. Wynik w kontekście ma domyślnie do 1000 znaków. Pełny wynik leży w pliku `<DANACO_SESSION>/native/results/work-N.txt`. Parametr wywołania `max_chars` zmienia limit jednego wywołania w granicach `DANACO_CODE_CLI_TOOLS_CORE_RESULT_LIMIT_MAX`.
 5. Rodzaje zdarzeń doręczeń: `result` (wynik), `timer` (stan zadania długiego), `status` (notatka o postępie), `notice` (powiadomienie narzędzia, na przykład `Monitor`), `operator` (wiadomość Operatora), `definition` (schemat i skill narzędzia).
 
-Domyślna konfiguracja systemowa Code CLI (zmienna `DANACO_ENGINE_SYSTEM_PROMPT`, wartość domyślna w `src/engine/keys.ts` i `src/config/registry-data.ts`) opisuje ten model pracy: wywołanie wraca natychmiast z `work-N`, wynik przychodzi sam, nie należy odpytywać ani czekać, wynik ma do 1000 znaków, a pełny leży w pliku w katalogu sesji.
+Domyślna konfiguracja systemowa Code CLI (zmienna `DANACO_CODE_CLI_ENGINE_SYSTEM_PROMPT`, wartość domyślna w `src/engine/keys.ts` i `src/config/registry-data.ts`) opisuje ten model pracy: wywołanie wraca natychmiast z `work-N`, wynik przychodzi sam, nie należy odpytywać ani czekać, wynik ma do 1000 znaków, a pełny leży w pliku w katalogu sesji.
 
 ## 3. Wykaz startowy i ładowanie na żądanie
 
@@ -139,28 +150,28 @@ Polecenie `/tasks` (`src/commands/builtin/extra.ts`) bez argumentów zwraca efek
 |---|---|---|
 | `DANACO_SESSION` | katalog sesji Code CLI (ustawia `src/tools/bridge/session.ts`) | katalog sesji; wszystkie pliki narzędzi leżą w `<DANACO_SESSION>/native` |
 | `DANACO_TOOLS_IMPORT_SOURCE` | katalog `native` repozytorium `danaco-code-mcp` | katalog źródła dla `scripts/tools-import.ts` |
-| `DANACO_ENGINE_SYSTEM_PROMPT` | tekst z punktu 2 | bazowa konfiguracja systemowa wysyłana do modelu |
-| `DANACO_TOOLS_CORE_RESULT_LIMIT` | 1000 | limit znaków wyniku w kontekście |
-| `DANACO_TOOLS_CORE_RESULT_LIMIT_MAX` | 200000 | górna granica limitu jednego wywołania (`max_chars`) |
-| `DANACO_TOOLS_CORE_WORK_PARALLEL` | 8 | liczba zadań działających jednocześnie |
+| `DANACO_CODE_CLI_ENGINE_SYSTEM_PROMPT` | tekst z punktu 2 | bazowa konfiguracja systemowa wysyłana do modelu |
+| `DANACO_CODE_CLI_TOOLS_CORE_RESULT_LIMIT` | 1000 | limit znaków wyniku w kontekście |
+| `DANACO_CODE_CLI_TOOLS_CORE_RESULT_LIMIT_MAX` | 200000 | górna granica limitu jednego wywołania (`max_chars`) |
+| `DANACO_CODE_CLI_TOOLS_CORE_WORK_PARALLEL` | 8 | liczba zadań działających jednocześnie |
 | `DANACO_TOOLS_CORE_WORK_PARALLEL_<NARZĘDZIE>` | brak | limit równoległości jednego narzędzia |
 | `DANACO_TOOLS_CORE_WORK_PRIORITY_<NARZĘDZIE>` | 0 | priorytet zadań narzędzia w kolejce, od -1000 |
-| `DANACO_TOOLS_CORE_WORK_QUEUE_MAX` | 256 | długość kolejki zadań oczekujących |
-| `DANACO_TOOLS_CORE_WORK_POOL_LIMIT`, `DANACO_TOOLS_CORE_WORK_POOL_LIMIT_<PULA>` | 16 | limit równoległości puli |
+| `DANACO_CODE_CLI_TOOLS_CORE_WORK_QUEUE_MAX` | 256 | długość kolejki zadań oczekujących |
+| `DANACO_CODE_CLI_TOOLS_CORE_WORK_POOL_LIMIT`, `DANACO_TOOLS_CORE_WORK_POOL_LIMIT_<PULA>` | 16 | limit równoległości puli |
 | `DANACO_TOOLS_CORE_WORK_POOL_TOOL_<NARZĘDZIE>` | brak | przydział narzędzia do puli |
-| `DANACO_TOOLS_CORE_WORK_TIMER_THRESHOLD_MS` | 60000 | czas pracy, po którym zadanie dostaje timer |
-| `DANACO_TOOLS_CORE_WORK_TIMER_INTERVAL_MS` | 60000 | odstęp zdarzeń `timer` |
-| `DANACO_TOOLS_CORE_WORK_STOP_GRACE_MS` | 2000 | karencja przed wymuszeniem zatrzymania |
-| `DANACO_TOOLS_CORE_WORK_LOST_FOREIGN` | `mark` | zadania utracone innej rozmowy: `mark` (oznaczenie) albo `skip` (pominięcie) |
+| `DANACO_CODE_CLI_TOOLS_CORE_WORK_TIMER_THRESHOLD_MS` | 60000 | czas pracy, po którym zadanie dostaje timer |
+| `DANACO_CODE_CLI_TOOLS_CORE_WORK_TIMER_INTERVAL_MS` | 60000 | odstęp zdarzeń `timer` |
+| `DANACO_CODE_CLI_TOOLS_CORE_WORK_STOP_GRACE_MS` | 2000 | karencja przed wymuszeniem zatrzymania |
+| `DANACO_CODE_CLI_TOOLS_CORE_WORK_LOST_FOREIGN` | `mark` | zadania utracone innej rozmowy: `mark` (oznaczenie) albo `skip` (pominięcie) |
 | `DANACO_TOOLS_CORE_MASK_RESULTS` | `true` | maskowanie sekretów w wynikach |
-| `DANACO_TOOLS_CORE_MASK_MIN_VALUE`, `DANACO_TOOLS_CORE_MASK_MIN_RESULT_VALUE` | 8, 16 | najmniejsza długość wartości maskowanej |
-| `DANACO_TOOLS_CORE_PATH_HASH_LEN` | 12 | długość skrótu ścieżki w nazwach plików sesji |
-| `DANACO_TOOLS_CORE_SERVICE_MAX` | 16 | liczba procesów usługowych |
-| `DANACO_TOOLS_CORE_DEFERRED_MAX`, `DANACO_TOOLS_CORE_DEFERRED_MIN_INTERVAL_MS` | 64, 1000 | liczba zadań odroczonych i najmniejszy odstęp ich wznowień |
-| `DANACO_TOOLS_CORE_DEFINITION_DELIVERY` | `true` | doręczanie definicji narzędzia przy pierwszym wywołaniu |
-| `DANACO_TOOLS_CORE_DEFINITION_LIMIT`, `DANACO_TOOLS_CORE_DEFINITION_SKILL_LIMIT` | 24000, 3000 | limity znaków zdarzenia `definition` i części skilla |
-| `DANACO_TOOLS_CORE_REMOTE_RECONNECT_ATTEMPTS` | 3 | liczba ponownych prób nawiązania połączenia z celem zdalnym; 0 wyłącza ponawianie |
-| `DANACO_TOOLS_CORE_REMOTE_RECONNECT_DELAY_MS`, `DANACO_TOOLS_CORE_REMOTE_RECONNECT_MAX_DELAY_MS` | 500, 8000 | odstęp przed pierwszą ponowną próbą (podwajany) i jego górna granica |
+| `DANACO_CODE_CLI_TOOLS_CORE_MASK_MIN_VALUE`, `DANACO_CODE_CLI_TOOLS_CORE_MASK_MIN_RESULT_VALUE` | 8, 16 | najmniejsza długość wartości maskowanej |
+| `DANACO_CODE_CLI_TOOLS_CORE_PATH_HASH_LEN` | 12 | długość skrótu ścieżki w nazwach plików sesji |
+| `DANACO_CODE_CLI_TOOLS_CORE_SERVICE_MAX` | 16 | liczba procesów usługowych |
+| `DANACO_CODE_CLI_TOOLS_CORE_DEFERRED_MAX`, `DANACO_CODE_CLI_TOOLS_CORE_DEFERRED_MIN_INTERVAL_MS` | 64, 1000 | liczba zadań odroczonych i najmniejszy odstęp ich wznowień |
+| `DANACO_CODE_CLI_TOOLS_CORE_DEFINITION_DELIVERY` | `true` | doręczanie definicji narzędzia przy pierwszym wywołaniu |
+| `DANACO_CODE_CLI_TOOLS_CORE_DEFINITION_LIMIT`, `DANACO_CODE_CLI_TOOLS_CORE_DEFINITION_SKILL_LIMIT` | 24000, 3000 | limity znaków zdarzenia `definition` i części skilla |
+| `DANACO_CODE_CLI_TOOLS_CORE_REMOTE_RECONNECT_ATTEMPTS` | 3 | liczba ponownych prób nawiązania połączenia z celem zdalnym; 0 wyłącza ponawianie |
+| `DANACO_CODE_CLI_TOOLS_CORE_REMOTE_RECONNECT_DELAY_MS`, `DANACO_CODE_CLI_TOOLS_CORE_REMOTE_RECONNECT_MAX_DELAY_MS` | 500, 8000 | odstęp przed pierwszą ponowną próbą (podwajany) i jego górna granica |
 
 Zmienne `DANACO_TOOLS_CORE_*` czyta `src/tools/native/core/settings.ts` (funkcja `readSettings`). Limity `parallel`, `parallelPerTool`, `priorities` i `queueMax` Operator zmienia w trakcie sesji panelem z punktu 6; zmiana obowiązuje do końca sesji. Zmienne poszczególnych programów opisują pola `variables` manifestów `src/tools/native/plugins/<plugin>/plugin.json`.
 
@@ -174,7 +185,7 @@ Wykonawca przyjmuje opcję `target`: transport `ExecutionTransport` z `src/trans
 - **Ścieżki:** strażnica rozwiązuje ścieżki względem celu leksykalnie (składnia POSIX, `~` to katalog domowy celu).
 - **Powłoka:** Bash wykonuje się na celu kodem prowadzącym bez migawki zmiennych; między poleceniami przenoszony jest katalog roboczy (stan sesji jest osobny dla każdego celu). Limity pamięci i czasu procesora ustawia kod prowadzący po stronie celu. Izolacja stanu Operatora i obserwacja zmian plików dotyczą wyłącznie hosta lokalnego; PowerShell na celu SSH nie jest obsługiwany.
 - **Pliki:** Read, Stat, SearchFile (jedno wywołanie `find`) i SearchContent (ripgrep na celu) działają na celu; Write i Edit zapisują przez transport z kontrolą składni przed zapisem i operacją o identyfikatorze `zdalna-N` (bez cofania przez Undo). Read nie obsługuje obrazów i PDF, Write nie obsługuje `content_from`, a plany zmian, NotebookEdit i Delete odrzucają cel zdalny: kosz sesji obejmuje tylko host lokalny.
-- **Uprawnienia:** `src/permissions/remote.ts` klasyfikuje działania narzędzi z listy `DANACO_PERMISSION_REMOTE_TOOLS` na celu zdalnym jako sieciowe z hostem celu (`DANACO_PERMISSION_REMOTE_AS_NETWORK`), a kontekst klasyfikatora przyjmuje pole `target`, które dopisuje opis celu do zapytania.
+- **Uprawnienia:** `src/permissions/remote.ts` klasyfikuje działania narzędzi z listy `DANACO_CODE_CLI_PERMISSION_REMOTE_TOOLS` na celu zdalnym jako sieciowe z hostem celu (`DANACO_CODE_CLI_PERMISSION_REMOTE_AS_NETWORK`), a kontekst klasyfikatora przyjmuje pole `target`, które dopisuje opis celu do zapytania.
 
 ## 8. Kontrole
 
@@ -193,3 +204,7 @@ Polecenia kontroli: `bun x tsc -p tsconfig.json` oraz `bun test tests/view tests
 Oprogramowanie własnościowe i poufne. Wsparcie: support@danaco-group.pl
 Danaco Code 1.1.0 — koniec pliku.
 -->
+
+<!-- Copyright (c) 2026 Danaco Official | Danaco Holding Group Sp. z o.o. All rights reserved. -->
+<!-- Use is subject to license terms: see the LICENSE file or https://www.danaco-group.pl -->
+<!-- Support: support@danaco-group.pl -->

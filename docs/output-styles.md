@@ -1,3 +1,14 @@
+<!-- Copyright (c) 2026 Danaco Official | Danaco Holding Group Sp. z o.o. All rights reserved. -->
+<!-- Use is subject to license terms: see the LICENSE file or https://www.danaco-group.pl -->
+<!-- https://github.com/DanacoOfficial | support@danaco-group.pl -->
+<!-- -->
+<!-- Module:           docs/output-styles.md -->
+<!-- Responsibility:   Documents output-styles.md. -->
+<!-- Dependencies:     none -->
+<!-- Author:           Danaco Official -->
+<!-- Version:          1.1.0, 2026-12-05 -->
+<!-- License:          see the LICENSE file or https://www.danaco-group.pl -->
+
 <!--
 Dokument:         Style odpowiedzi (src/output-styles)
 Odpowiedzialność: Dokument opisuje style odpowiedzi modelu w Code CLI: style wbudowane, wybór stylu poleceniem i zmienną, sposób egzekwowania stylu w sesji, style własne z plików oraz zmienne konfiguracji.
@@ -45,7 +56,7 @@ Style odpowiedzi (bieżący: Concise):
 
 ### Wybór na starcie sesji
 
-Zmienna `DANACO_OUTPUT_STYLE_SELECTED` wskazuje styl obowiązujący od pierwszej wiadomości. Nazwa jest rozpoznawana bez względu na wielkość liter. Nazwa spoza rejestru powoduje ostrzeżenie z listą dostępnych stylów i podpowiedzią, a w sesji obowiązuje wtedy styl domyślny.
+Zmienna `DANACO_CODE_CLI_OUTPUT_STYLE_SELECTED` wskazuje styl obowiązujący od pierwszej wiadomości. Nazwa jest rozpoznawana bez względu na wielkość liter. Nazwa spoza rejestru powoduje ostrzeżenie z listą dostępnych stylów i podpowiedzią, a w sesji obowiązuje wtedy styl domyślny.
 
 Styl wybrany poleceniem nie jest zapisywany w transkrypcie sesji. Wznowiona sesja korzysta ze stylu wskazanego zmienną.
 
@@ -57,9 +68,9 @@ Styl obowiązuje przez całą sesję, w każdym miejscu, w którym model odpowia
 2. **Przypomnienie.** Na początku każdej tury do rozmowy trafia krótkie przypomnienie o obowiązującym stylu, ujęte w znaczniki `system-reminder`. Dla stylu `Proactive`, gdy pozostało wyłącznie oczekiwanie na zadanie w tle, przypomnienie poleca zakończyć turę do czasu powiadomienia.
 3. **Kompakcja kontekstu.** Sekcja w konfiguracji systemowej pozostaje po kompakcji, a przypomnienie jest ponawiane od najbliższego żądania po kompakcji.
 4. **Zmiana stylu.** Po zmianie stylu pierwsze przypomnienie zawiera opis zmiany i odwołuje wytyczne stylu poprzedniego. Powrót do stylu domyślnego jest zgłaszany tak samo, a następnie przypomnienia nie są wysyłane.
-5. **Agenci w tle i narzędzia.** Styl obowiązujący w sesji, także wybrany poleceniem, jest przekazywany procesom agentów w tle zmienną `DANACO_OUTPUT_STYLE_SELECTED`, razem z zapisanymi w środowisku zmiennymi `DANACO_OUTPUT_STYLE_DIRECTORY`, `DANACO_OUTPUT_STYLE_MAX_FILE_BYTES` i `DANACO_OUTPUT_STYLE_REMINDER`.
+5. **Agenci w tle i narzędzia.** Styl obowiązujący w sesji, także wybrany poleceniem, jest przekazywany procesom agentów w tle zmienną `DANACO_CODE_CLI_OUTPUT_STYLE_SELECTED`, razem z zapisanymi w środowisku zmiennymi `DANACO_CODE_CLI_OUTPUT_STYLE_DIRECTORY`, `DANACO_CODE_CLI_OUTPUT_STYLE_MAX_FILE_BYTES` i `DANACO_CODE_CLI_OUTPUT_STYLE_REMINDER`.
 
-Przypomnienie można wyłączyć zmienną `DANACO_OUTPUT_STYLE_REMINDER=false`; styl pozostaje wtedy wyłącznie w konfiguracji systemowej.
+Przypomnienie można wyłączyć zmienną `DANACO_CODE_CLI_OUTPUT_STYLE_REMINDER=false`; styl pozostaje wtedy wyłącznie w konfiguracji systemowej.
 
 ## Style własne
 
@@ -68,7 +79,7 @@ Styl własny to plik Markdown w katalogu stylów:
 - warstwa konta: `~/.danaco/output-styles/`,
 - warstwa projektu: `output-styles/` w katalogu roboczym sesji.
 
-Nazwę katalogu określa zmienna `DANACO_OUTPUT_STYLE_DIRECTORY`. Style projektu przesłaniają style konta, a style konta przesłaniają style wbudowane o tej samej nazwie.
+Nazwę katalogu określa zmienna `DANACO_CODE_CLI_OUTPUT_STYLE_DIRECTORY`. Style projektu przesłaniają style konta, a style konta przesłaniają style wbudowane o tej samej nazwie.
 
 ### Format pliku
 
@@ -94,7 +105,7 @@ Treść pliku po frontmatterze jest instrukcją stylu. Styl własny otrzymuje ta
 
 Plik jest pomijany z ostrzeżeniem wyświetlanym na starcie sesji, gdy:
 
-- jego rozmiar przekracza `DANACO_OUTPUT_STYLE_MAX_FILE_BYTES`,
+- jego rozmiar przekracza `DANACO_CODE_CLI_OUTPUT_STYLE_MAX_FILE_BYTES`,
 - po frontmatterze nie zawiera treści instrukcji,
 - jego nazwa to `default`, czyli nazwa zastrzeżona dla stylu domyślnego, bez względu na wielkość liter.
 
@@ -104,9 +115,13 @@ Pliki bez rozszerzenia `.md` i pliki, których nie da się odczytać, są pomija
 
 | Zmienna | Wartość domyślna | Znaczenie |
 |---|---|---|
-| `DANACO_OUTPUT_STYLE_SELECTED` | `default` | Nazwa stylu obowiązującego na starcie sesji. |
-| `DANACO_OUTPUT_STYLE_DIRECTORY` | `output-styles` | Nazwa katalogu plików stylów w warstwach konta i projektu. |
-| `DANACO_OUTPUT_STYLE_MAX_FILE_BYTES` | `1048576` | Największy rozmiar pliku stylu w bajtach. |
-| `DANACO_OUTPUT_STYLE_REMINDER` | `true` | Dołączanie przypomnienia o stylu do tury, po kompakcji i po zmianie stylu. |
+| `DANACO_CODE_CLI_OUTPUT_STYLE_SELECTED` | `default` | Nazwa stylu obowiązującego na starcie sesji. |
+| `DANACO_CODE_CLI_OUTPUT_STYLE_DIRECTORY` | `output-styles` | Nazwa katalogu plików stylów w warstwach konta i projektu. |
+| `DANACO_CODE_CLI_OUTPUT_STYLE_MAX_FILE_BYTES` | `1048576` | Największy rozmiar pliku stylu w bajtach. |
+| `DANACO_CODE_CLI_OUTPUT_STYLE_REMINDER` | `true` | Dołączanie przypomnienia o stylu do tury, po kompakcji i po zmianie stylu. |
 
 <!-- © Danaco Holding Group Sp. z o.o. Oprogramowanie własnościowe produktu Danaco Code. -->
+
+<!-- Copyright (c) 2026 Danaco Official | Danaco Holding Group Sp. z o.o. All rights reserved. -->
+<!-- Use is subject to license terms: see the LICENSE file or https://www.danaco-group.pl -->
+<!-- Support: support@danaco-group.pl -->

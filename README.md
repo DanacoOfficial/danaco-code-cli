@@ -1,110 +1,106 @@
-<!--
+<!-- Copyright (c) 2026 Danaco Official | Danaco Holding Group Sp. z o.o. All rights reserved. -->
+<!-- Use is subject to license terms: see the LICENSE file or https://www.danaco-group.pl -->
+<!-- https://github.com/DanacoOfficial | support@danaco-group.pl -->
+<!-- -->
+<!-- Module:           README.md -->
+<!-- Responsibility:   Dokumentuje wspólne repozytorium Danaco Code CLI: silnik SDK/CLI, aplikację CLI i podział na pakiety. -->
+<!-- Dependencies:     brak -->
+<!-- Author:           Danaco Official -->
+<!-- Version:          1.1.0, 2026-12-05 -->
+<!-- License:          see the LICENSE file or https://www.danaco-group.pl -->
+
 <p align="center">
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset=".github/assets/banner-dark.png">
-  <img src=".github/assets/banner.png" alt="Danaco Code" width="100%">
+  <img src=".github/assets/banner.png" alt="Danaco Code CLI" width="100%">
 </picture>
 </p>
 
-> **About.** Danaco Code: terminal application of the Danaco agent — sectors, architecture, build and product tests. Part of [Danaco Official](https://github.com/DanacoOfficial), owned by Danaco Holding Group sp. z o.o. The documentation below is written in Polish.
+> **O projekcie.** Danaco Code CLI: wspólne repozytorium silnika SDK/CLI i aplikacji agentowego środowiska programistycznego Danaco Code. Część [Danaco Official](https://github.com/DanacoOfficial), własność Danaco Holding Group Sp. z o.o. Dokumentacja jest po polsku.
 
-Dokument:         README — przegląd produktu Danaco Code
-Odpowiedzialność: Dokument przedstawia przeznaczenie, zasady, architekturę sektorów, wymagania oraz sposób budowy i testowania produktu Danaco Code.
-Zależności:       Dokumentacja sektorów w katalogu docs.
-Autor:            Danaco Official — Danaco Agent
-Wersja:           1.1.0
-Licencja:         własnościowa (© Danaco Holding Group Sp. z o.o.)
--->
+# Danaco Code CLI
 
-# Danaco Code
+Danaco Code jest agentowym środowiskiem programistycznym przeznaczonym do pracy inżynierskiej prowadzonej przez model. Repozytorium jest
+monorepo z jednym silnikiem i aplikacjami (aplikacja desktop dochodzi w osobnym PR):
 
-Danaco Code jest agentowym środowiskiem programistycznym przeznaczonym do pracy inżynierskiej prowadzonej przez model.
+- **silnik SDK/CLI** w `packages/`: pętla agenta, narzędzia, sesje, uprawnienia, pamięć, klient bramy API i tryb usługi (protokół `stream-json`);
+- **aplikacja CLI** w `apps/cli`: punkt wejścia wiersza poleceń i interfejs terminalowy;
 
-- Producent: Danaco Official (Danaco Holding Group Sp. z o.o.)
-- Model: Danaco Agent [danaco-agent-5-0]
-- Komponenty: Danaco Agent SDK (klient potoku) oraz Danaco Code CLI (powłoka)
-- Wydania: Linux oraz Windows x64
-- Wersja: 1.1.0
-- Licencja: własnościowa (zobacz `LICENSE`)
+## Status
 
-## Zasady
+Wersja `1.1.0`, przed pierwszym wydaniem. Profil projektu: `wieloskladnikowy`. Projekt jest prowadzony według standardu projektów Danaco.
+Szkielet aplikacji desktop z kontraktem połączenia z silnikiem powstaje w kolejnym PR.
 
-- Konfiguracja pozostaje wyłącznie w przestrzeni nazw `DANACO_*` i jest odczytywana w grupach (`DANACO_CODE_CLI_<GRUPA>`, `DANACO_<GRUPA>_<KLUCZ>`). Nagłówki `anthropic-*` występują wyłącznie w wywołaniu kierowanym do usługi nadrzędnej.
-- Żądania modeli, programy Danaco, przekazywanie plików i komponenty trafiają wyłącznie do jednego interfejsu danaco-code, którego adres jest wartością produktu (`DANACO_CODE_API_URL` nadpisuje ją dla administratora i testów); każde żądanie niesie token użytkownika Danaco. Surowe nazwy modeli nie występują ani w kodzie, ani w interfejsie.
-- Potok API oraz uwierzytelnianie auth-tokenem stanowią niezmiennik bajtowy. Jedynym rozszerzeniem potoku jest inteligentny podział prompt-cache na segmenty: stabilny, pośredni i zmienny.
-- Kod nie zawiera wartości zakodowanych na stałe; wszystkie wartości pochodzą z konfiguracji i podlegają edycji.
+## Układ repozytorium
 
-## Architektura
+| Ścieżka | Przeznaczenie |
+|---|---|
+| `apps/cli/` | Danaco Code CLI: `src/cli.ts` (punkt wejścia), `src/terminal/` (interfejs terminalowy), testy w `tests/` |
+| `packages/shared/` | elementy wspólne: wyniki, błędy, kolejki, zapis atomowy, blokady plików |
+| `packages/config/` | konfiguracja: moduł środowiska, wykaz zmiennych `DANACO_CODE_CLI_*`, ustawienia, cele wykonania, platforma |
+| `packages/crypto/` | podpisy, skróty, magazyn zaufanych kluczy, pęk kluczy systemu |
+| `packages/sdk/` | klient bramy API: komunikaty, strumienie, ponawianie, zużycie tokenów |
+| `packages/engine/` | silnik: sesje, narzędzia, uprawnienia, pamięć, agenci, tryb usługi |
+| `services/` | usługi serwerowe; obecnie brak (opis w `services/README.md`) |
+| `contracts/` | jedno źródło prawdy komunikacji między składnikami (na razie bez kontraktów) |
+| `deploy/` | opis budowy i wydania (`deploy/README.md`) |
+| `docs/` | dokumentacja: funkcje produktu, architektura, decyzje, zasady pracy w `docs/conventions/` |
+| `tests/` | testy przekrojowe: `integration/` (budowa, kontrole repozytorium), `e2e/`, `support/` |
+| `tools/` | narzędzia: `build/` (budowa plików wykonywalnych i wydanie), `config/` (wzór `.env.example`), `standard/` i `verify/` (kontrole) |
+| `.githooks/` | haki `pre-commit` i `pre-push` |
+| `.env.example` | wzór zmiennych środowiska generowany z wykazu |
 
-Danaco Code CLI dzieli się na sektory umieszczone w katalogu `src/`.
-
-Rdzeń i potok:
-
-- `sdk/` — klient Danaco Agent SDK: transport z ponowieniami i limitem czasu, dekoder SSE, akumulator wiadomości strumienia, obsługa nagłówków oraz kanoniczna serializacja treści, która zachowuje niezmiennik bajtowy prefiksu pamięci podręcznej.
-- `core/` — rdzeń sesji: katalog modeli, wycena i księga kosztów, okno kontekstu wraz z kompaktacją, dziennik żądań, magazyn treściowo-adresowany, szyna zdarzeń oraz graf derywacji sesji.
-- `cache/` — inteligentny podział prompt-cache: rozmieszczanie znaczników, polityka czasu życia 5 minut oraz 1 godziny, księga oszczędności, segmenty stabilny, pośredni i zmienny oraz hak żądania.
-- `auth/` — logowanie użytkownika Danaco: logowanie urządzenia (`login`, `logout`, `status`), długotrwałe tokeny (`setup-token`), klucz dostępu (`access-key`), magazyn poświadczeń w magazynie kluczy systemu albo w zaszyfrowanym pliku oraz odnawianie tokenu przed wygaśnięciem.
-- `config/` — rejestr zmiennych środowiskowych w grupach `DANACO_*` wraz z walidacją i inspekcją.
-- `shared/` — elementy wspólne: `Result`, zegar, identyfikatory, zdarzenia, mechanizm backoff, zapis atomowy oraz blokada pliku.
-
-Sterowanie i bezpieczeństwo:
-
-- `permissions/` — bramka uprawnień: tryby (`default`, `plan`, `acceptEdits`, `dontAsk`, `auto`, `bypassPermissions` oraz wewnętrzny `bubble`, z aliasem `manual`), reguły ze specyfikatorem pochodzące z warstw ustawień, zakres katalogów, narzędzia MCP, klasyfikator bezpieczeństwa i tryb auto, a także aktualizacje oraz sugestie. Opis szczegółowy zawiera `docs/permissions.md`.
-- `hooks/` — ogólny system hooków: dyspozytor, rejestr oraz hooki użytkownika i projektu z plików ustawień (`danaco.settings.json`, klucz `hooks`).
-- `plan/` — tryb planu wymagający akceptacji operatora.
-- `memory/` — pamięć oraz instrukcje projektu w plikach `DANACO.md`.
-
-Agenci i przepływ:
-
-- `agents/` — agenci pracujący w tle: cykl życia, menedżer, demon sterujący z gniazdem, budżety, role oraz tory uruchomienia.
-- `workflow/` — orkiestracja: drzewo węzłów, pętle, warunki stopu, wznowienie oraz kontrola jakości.
-- `view/` — kontrakt widoku oraz model widoku interfejsu.
-
-Powłoka i integracje:
-
-- `engine/` — składanie sektorów w sesję: ustawienia, logowanie, klient API, narzędzia objęte kontrolą uprawnień, plan pamięci podręcznej, historia rozmowy oraz pętla tury.
-- `terminal/` — rozruch sesji terminala, host poleceń rozpoczynających się od ukośnika oraz odczyt wiersza z możliwością wybudzenia.
-- `api/` — adres interfejsu danaco-code, ścieżki usług z umowy oraz sesja Code CLI wobec interfejsu.
-- `service/` — tryb usługi: protokół NDJSON, żądania, wyniki, uprawnienia oraz sterowanie sesją.
-- `commands/` — rejestr oraz wbudowane polecenia rozpoczynające się od ukośnika.
-- `skills/` — wczytywanie umiejętności z katalogów zawierających plik `SKILL.md` oraz narzędzie `Skill`.
-- `programs/` — połączenia z programami Danaco: konfiguracja, klient stdio oraz konektory.
-
-Narzędzia wbudowane znajdują się w katalogu `src/tools/` i obejmują: `files`, `git`, `shell`, `web`, `vm`, `lsp`, `cron`, `tasks`, `session`, `agents` oraz `core`, który stanowi wspólną warstwę narzędzi (maskowanie sekretów, obsługa nadwyżki wyniku oraz środowisko wykonania).
-
-Punktem wejścia jest `src/cli.ts`.
-
-## Stan
-
-Danaco Code CLI jest złożony w uruchamialny interfejs wiersza poleceń. Punkt wejścia `src/cli.ts` startuje bezpośrednio: loguje użytkownika Danaco (`login`, `logout`, `status`, `setup-token`, `access-key`), tworzy sesję, montuje narzędzia w rejestrze, wiąże hooki użytkownika, podłącza widok oraz polecenia rozpoczynające się od ukośnika i ustanawia połączenie MCP z programami Danaco przez interfejs danaco-code. Obsługuje `--version`, tryb wydruku, tryb usługi oraz wznowienie poleceniem `--resume <id>`. Adres interfejsu danaco-code jest dziś pusty, więc Code CLI zgłasza komunikat „brak adresu interfejsu danaco-code (do dokończenia)” (opis w `docs/api-address.md`).
+Zależności między składnikami: `apps/*` → `packages/*`, `contracts/`; `packages/*` → `packages/*`, `contracts/`; `contracts/` bez zależności.
+Importy między pakietami mają postać `@danaco-code-cli/<pakiet>/<ścieżka w src>` (mapowanie w `tsconfig.json`).
 
 ## Wymagania
 
-- Bun w wersji co najmniej 1.4.0 jako środowisko uruchomieniowe oraz menedżer pakietów.
-- TypeScript w trybie `strict`, bez emisji (`tsc --noEmit`).
+- Bun w wersji co najmniej 1.4.0 (środowisko uruchomieniowe, menedżer pakietów i uruchamianie testów).
+- Python 3 do kontroli standardu (`tools/standard`), gitleaks do skanu sekretów.
 
-## Budowa i testy
+## Szybki start
 
-    bun install
-    bun src/cli.ts --version   # punkt wejścia
-    bun run typecheck          # kontrola typów (tsc -p tsconfig.json)
-    bun test                   # testy jednostkowe wraz z pokryciem
-    bun run format             # formatowanie (biome)
+```text
+bun install                         # zależności całego monorepo (hoisted)
+bun run start -- --version          # Code CLI ze źródeł
+bun run typecheck                   # kontrola typów (tsc)
+bun test                            # wszystkie testy
+bun run standard                    # kontrola standardu projektu (naruszeń ma być 0)
+bun run build:exe                   # plik wykonywalny Code CLI dla bieżącego systemu
+```
 
-## Struktura
+## Testy
 
-    src/        kod Code CLI (sektory wymienione powyżej)
-    tests/      testy jednostkowe odwzorowujące strukturę katalogu src/
-    docs/       dokumentacja sektorów
-    package.json · tsconfig.json · bunfig.toml · LICENSE
+Testy leżą przy składnikach (`packages/*/tests`, `apps/*/tests`) i w `tests/` (przekrojowe). Obowiązkowe dla każdej zmiany: `bun run typecheck`,
+`bun test`, `bun run standard`. Test wymagający sieci: `tests/integration/build/fresh-host.test.ts` (pobiera zasoby mediów do `build/`).
+Testy nie zostawiają plików w katalogu tymczasowym: każdy używa `mkdtemp` w `TMPDIR` i usuwa go po sobie.
 
-## Dokumentacja użytkownika
+## Zmienne środowiska
+
+Zmienne produktu mają postać `DANACO_CODE_CLI_<NAZWA>`. Środowisko procesu czyta wyłącznie `packages/config/src/environment.ts`, a opis każdej
+zmiennej (rodzaj, wartość domyślna, zakres, status wymaganej) jest w wykazie `packages/config/src/registry-data.ts`. Wzór bez wartości:
+`.env.example`. Nazwy narzucone przez dostawcę Code CLI zachowują pierwotną postać; opis w `docs/environment.md`.
+
+## Kontrole
+
+- Hak `pre-commit`: `tools/standard/check-project-standard.py --staged` i gitleaks na indeksie.
+- Hak `pre-push`: `tools/standard/check-project-standard.py --full` i gitleaks na wypychanym zakresie.
+- Haki włącza polecenie `git config core.hooksPath .githooks`. Weryfikacja jest wyłącznie lokalna (bez GitHub Actions).
+
+## Praca na kodzie
+
+Gałęzie, commity, wydania i nazewnictwo opisują dokumenty w `docs/conventions/`, a zasady wkładu `CONTRIBUTING.md`. Zmiany trafiają do `main`
+wyłącznie przez pull request.
+
+## Dokumentacja
 
 | Dokument | Zakres |
 |---|---|
+| `docs/architecture/monorepo.md` | układ monorepo, zależności i podział silnika |
+| `docs/environment.md` | zmienne środowiska i nazwy narzucone przez dostawcę Code CLI |
 | `docs/installation.md` | instalacja, plik wykonywalny per system i komponenty |
-| `docs/login.md` | logowanie użytkownika Danaco: login, logout, status, setup-token, access-key, magazyn poświadczeń |
-| `docs/api-address.md` | jeden adres interfejsu danaco-code, ścieżki usług z umowy i stan „do dokończenia” |
+| `docs/login.md` | logowanie użytkownika Danaco: login, logout, status, setup-token, access-key |
+| `docs/api-address.md` | adres interfejsu danaco-code i ścieżki usług z umowy |
 | `docs/hooks.md` | hooki użytkownika i projektu z plików ustawień |
 | `docs/self-update.md` | samoaktualizacja i kanał wydań |
 | `docs/execution-targets.md` | cele wykonania: lokalny, SSH z kaskadą i chmura Danaco |
@@ -113,8 +109,14 @@ Danaco Code CLI jest złożony w uruchamialny interfejs wiersza poleceń. Punkt 
 | `docs/telemetry.md` | telemetria i jej wyłączenie |
 | `docs/session-portability.md` | przenośność sesji między hostami i systemami |
 
-<!--
-(c) 2026 Danaco Official [Danaco Holding Group Sp. z o.o.]. Wszelkie prawa zastrzeżone.
-Oprogramowanie własnościowe i poufne. Wsparcie: support@danaco-group.pl
-Danaco Code 1.1.0 — koniec pliku.
--->
+## Bezpieczeństwo
+
+Podatności zgłasza się prywatnie według `SECURITY.md`; nie zakłada się w tym celu publicznego zgłoszenia.
+
+## Licencja
+
+Wszelkie prawa zastrzeżone, Danaco Holding Group Sp. z o.o. Warunki zawiera plik `LICENSE`.
+
+<!-- Copyright (c) 2026 Danaco Official | Danaco Holding Group Sp. z o.o. All rights reserved. -->
+<!-- Use is subject to license terms: see the LICENSE file or https://www.danaco-group.pl -->
+<!-- Support: support@danaco-group.pl -->

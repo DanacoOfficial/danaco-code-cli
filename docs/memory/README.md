@@ -1,3 +1,14 @@
+<!-- Copyright (c) 2026 Danaco Official | Danaco Holding Group Sp. z o.o. All rights reserved. -->
+<!-- Use is subject to license terms: see the LICENSE file or https://www.danaco-group.pl -->
+<!-- https://github.com/DanacoOfficial | support@danaco-group.pl -->
+<!-- -->
+<!-- Module:           docs/memory/README.md -->
+<!-- Responsibility:   Documents README.md. -->
+<!-- Dependencies:     none -->
+<!-- Author:           Danaco Official -->
+<!-- Version:          1.1.0, 2026-12-05 -->
+<!-- License:          see the LICENSE file or https://www.danaco-group.pl -->
+
 <!--
 Dokument:         Pamięć, okno kontekstu i kompakcja Code CLI
 Odpowiedzialność: Dokument opisuje instrukcje projektu, pamięć automatyczną, okno kontekstu modelu, kompakcję rozmowy oraz czyszczenie starych wyników narzędzi w sesji Code CLI.
@@ -36,16 +47,16 @@ wymienia część 8.
 Kolejność plików: zarządzane (katalog polityki, pole `danacoMd` pliku polityki jako
 `<managed-settings>`), użytkownika (`<HOME>/.danaco/DANACO.md` i `<HOME>/.danaco/rules`), projektu
 w katalogach od korzenia do katalogu roboczego (`DANACO.md`, pliki z
-`DANACO_MEMORY_EXTRA_INSTRUCTION_FILES`, domyślnie `AGENTS.md`, oraz `.danaco/rules`), lokalne
+`DANACO_CODE_CLI_MEMORY_EXTRA_INSTRUCTION_FILES`, domyślnie `AGENTS.md`, oraz `.danaco/rules`), lokalne
 (`DANACO.local.md`) i indeks pamięci automatycznej (`MEMORY.md`). `HOME` pochodzi ze środowiska
 sesji.
 
 | Element | Zachowanie |
 |---|---|
-| import `@ścieżka` | do `DANACO_MEMORY_MAX_IMPORT_DEPTH` (5) poziomów, poza projektem tylko z `DANACO_MEMORY_INCLUDE_EXTERNAL=true` |
+| import `@ścieżka` | do `DANACO_CODE_CLI_MEMORY_MAX_IMPORT_DEPTH` (5) poziomów, poza projektem tylko z `DANACO_CODE_CLI_MEMORY_INCLUDE_EXTERNAL=true` |
 | reguła z polem `paths` | wczytywana leniwie, gdy narzędzie dotknie pasującej ścieżki (`load_reason` `path_glob_match`); `paths` jako lista, lista w nawiasach albo napis dzielony po przecinkach poza nawiasami klamrowymi, z rozwinięciem `{a,b}` (do 1000 wzorców); samo `**` oznacza regułę bezwarunkową |
 | plik zagnieżdżony | `DANACO.md` z katalogu pod katalogiem roboczym trafia do wyniku narzędzia jako `<system-reminder>` raz do najbliższej kompakcji |
-| limit pliku | `max(DANACO_MEMORY_CONTENT_LIMIT_MIN_CHARS, okno × DANACO_MEMORY_CONTENT_LIMIT_WINDOW_RATIO × znaki na token)`, 4 znaki dla rodzin do Claude 4.6, 3 dla pozostałych; limit sumy `max(DANACO_MEMORY_TOTAL_LIMIT_MIN_CHARS, limit pliku)`; przekroczenie daje komunikat i zdarzenie `memory.instructions_limit` |
+| limit pliku | `max(DANACO_CODE_CLI_MEMORY_CONTENT_LIMIT_MIN_CHARS, okno × DANACO_CODE_CLI_MEMORY_CONTENT_LIMIT_WINDOW_RATIO × znaki na token)`, 4 znaki dla rodzin do Claude 4.6, 3 dla pozostałych; limit sumy `max(DANACO_CODE_CLI_MEMORY_TOTAL_LIMIT_MIN_CHARS, limit pliku)`; przekroczenie daje komunikat i zdarzenie `memory.instructions_limit` |
 | przeładowanie | przed każdą turą po zmianie czasu modyfikacji albo rozmiaru (`file_changed`), po `/cd` (`cwd_changed`), `/add-dir` (`directory_added`), po kompakcji (`compact`) i zmianie trybu pamięci |
 
 W `system` instrukcje stoją za częścią dynamiczną pod nagłówkiem `Project instructions:` w trzech
@@ -56,23 +67,23 @@ automatyczna). Blok pustego segmentu nie powstaje.
 
 | Element | Wartość |
 |---|---|
-| katalog projektu | `DANACO_MEMORY_DIR` albo `<HOME>/.danaco/projects/<klucz korzenia git>/memory` |
+| katalog projektu | `DANACO_CODE_CLI_MEMORY_DIR` albo `<HOME>/.danaco/projects/<klucz korzenia git>/memory` |
 | katalog użytkownika | `<HOME>/.danaco/memory` |
-| indeks | `MEMORY.md`, do `DANACO_MEMORY_INDEX_MAX_LINES` (200) wierszy i `DANACO_MEMORY_INDEX_MAX_BYTES` (25000) B, z ostrzeżeniem o obcięciu |
+| indeks | `MEMORY.md`, do `DANACO_CODE_CLI_MEMORY_INDEX_MAX_LINES` (200) wierszy i `DANACO_CODE_CLI_MEMORY_INDEX_MAX_BYTES` (25000) B, z ostrzeżeniem o obcięciu |
 | sekcja dla modelu | `# auto memory` z katalogiem, typami wpisów (`user`, `feedback`, `project`, `reference`) i formatem frontmatter, w segmencie zmiennym, tylko w trybie `on` |
 | tryby | `on`, `paused`, `off`; zmiana przeładowuje instrukcje z przyczyną `auto_memory_off`, `auto_memory_back_on`, `memory_paused` albo `memory_resumed` |
 
 Wyciąg po turze Operatora zakończonej odpowiedzią końcową biegnie w tle i nie wstrzymuje kolejnej
 tury. Wysyła bazę żądania tury (model, `system`, narzędzia) ze źródłem zapytania `extract_memories`
 i poleceniem pierwowzoru, a jego narzędzia czytają i zapisują wyłącznie w katalogach pamięci, do
-`DANACO_MEMORY_EXTRACT_MAX_TURNS` (5) tur. Przebieg jest pomijany po bezpośrednim zapisie do katalogu
+`DANACO_CODE_CLI_MEMORY_EXTRACT_MAX_TURNS` (5) tur. Przebieg jest pomijany po bezpośrednim zapisie do katalogu
 pamięci w turze (`direct_write`) i bez treści Operatora o co najmniej trzech słowach (`no_prose`).
 Kursor wyciągu to ostatnia wiadomość objęta przebiegiem; gdy kompakcja ją usunęła, przebieg obejmuje
 całą historię. Tura w trakcie przebiegu daje jeden przebieg końcowy (`memory.auto.coalesced`). Zamknięcie
-sesji w trybie `-p` i w trybie usługi czeka na przebieg w toku do `DANACO_MEMORY_EXTRACT_DRAIN_MS`
+sesji w trybie `-p` i w trybie usługi czeka na przebieg w toku do `DANACO_CODE_CLI_MEMORY_EXTRACT_DRAIN_MS`
 (60000 ms), a sesja terminala przerywa go od razu.
 
-Lint zapisu (`DANACO_MEMORY_WRITE_LINT=true`) odrzuca ścieżkę ze znakiem niewidocznym albo sterującym.
+Lint zapisu (`DANACO_CODE_CLI_MEMORY_WRITE_LINT=true`) odrzuca ścieżkę ze znakiem niewidocznym albo sterującym.
 Treść ze znakiem niewidocznym albo znacznikiem uprzęży (`<system-reminder>`, `<task-notification>` i
 inne) jest odrzucana przy zapisie wątku głównego (`/memory add`, narzędzia Write i Edit pliku `.md`
 w katalogu pamięci) z komunikatem kończącym się zdaniem „Remove that and write the file again;
@@ -81,7 +92,7 @@ nothing was written.” i oczyszczana przy wyciągu. Każde rozstrzygnięcie tra
 
 ## 4. Okno kontekstu
 
-Model bez rekordu w pliku `DANACO_MODEL_CATALOG_PATH` dostaje wartości wbudowanego katalogu pierwowzoru:
+Model bez rekordu w pliku `DANACO_CODE_CLI_MODEL_CATALOG_PATH` dostaje wartości wbudowanego katalogu pierwowzoru:
 
 | Rodzina (`danaco-` = `claude-`) | Okno | Okno maksymalne | Źródło okna | Wyjście domyślne / górne |
 |---|---|---|---|---|
@@ -91,19 +102,19 @@ Model bez rekordu w pliku `DANACO_MODEL_CATALOG_PATH` dostaje wartości wbudowan
 | `claude-opus-4-1` | 200000 | — | `auto` | 32000 / 32000 |
 | `claude-opus-4-8` | 1000000 (natywnie) | — | `model-default` | 64000 / 128000 |
 | `claude-fable-5-2` | 1000000 (natywnie) | — | `model-default` | 128000 / 128000 |
-| model spoza katalogu i tabeli | `DANACO_MODEL_UNKNOWN_WINDOW_TOKENS` (1000000), przy `DANACO_CONTEXT_DISABLE_1M_CONTEXT` 200000 | — | `unknown-model` | 32000 / 128000 |
+| model spoza katalogu i tabeli | `DANACO_CODE_CLI_MODEL_UNKNOWN_WINDOW_TOKENS` (1000000), przy `DANACO_CODE_CLI_CONTEXT_DISABLE_1M_CONTEXT` 200000 | — | `unknown-model` | 32000 / 128000 |
 
-Źródło okna autokompakcji: `env` (`DANACO_CONTEXT_AUTO_COMPACT_WINDOW`), `settings` (`/autocompact`),
+Źródło okna autokompakcji: `env` (`DANACO_CODE_CLI_CONTEXT_AUTO_COMPACT_WINDOW`), `settings` (`/autocompact`),
 `model-default`, `unknown-model` albo `auto`. Okno efektywne to okno minus `min(wyjście,
-DANACO_CONTEXT_OUTPUT_RESERVE_TOKENS)`; próg kompakcji leży `DANACO_CONTEXT_COMPACT_HEADROOM_TOKENS`
-(13000) poniżej okna efektywnego albo na `DANACO_CONTEXT_AUTO_COMPACT_PCT` procentach okna efektywnego;
-ostrzeżenie `DANACO_CONTEXT_WARN_GAP_TOKENS` (20000) przed progiem, blokada
-`DANACO_CONTEXT_BLOCKED_GAP_TOKENS` (3000) przed oknem efektywnym modelu. Przykład dla 200000 i
+DANACO_CODE_CLI_CONTEXT_OUTPUT_RESERVE_TOKENS)`; próg kompakcji leży `DANACO_CODE_CLI_CONTEXT_COMPACT_HEADROOM_TOKENS`
+(13000) poniżej okna efektywnego albo na `DANACO_CODE_CLI_CONTEXT_AUTO_COMPACT_PCT` procentach okna efektywnego;
+ostrzeżenie `DANACO_CODE_CLI_CONTEXT_WARN_GAP_TOKENS` (20000) przed progiem, blokada
+`DANACO_CODE_CLI_CONTEXT_BLOCKED_GAP_TOKENS` (3000) przed oknem efektywnym modelu. Przykład dla 200000 i
 wyjścia 64000: okno efektywne 180000, próg 167000, ostrzeżenie 147000, blokada 177000. `/context`,
 wskaźnik terminala po turze i `get_context_usage` trybu usługi pokazują ten sam raport.
 
-Dawna zmienna progu w tokenach `DANACO_ENGINE_AUTO_COMPACT_TOKENS` nie zmienia progu: zastępują ją
-`DANACO_CONTEXT_AUTO_COMPACT_WINDOW` (okno kompakcji) i `DANACO_CONTEXT_AUTO_COMPACT_PCT` (procent okna
+Dawna zmienna progu w tokenach `DANACO_CODE_CLI_ENGINE_AUTO_COMPACT_TOKENS` nie zmienia progu: zastępują ją
+`DANACO_CODE_CLI_CONTEXT_AUTO_COMPACT_WINDOW` (okno kompakcji) i `DANACO_CODE_CLI_CONTEXT_AUTO_COMPACT_PCT` (procent okna
 efektywnego). Ustawiona daje na starcie sesji komunikat dla Operatora z nazwami tych zmiennych i
 zdarzenie `context.window_notice` w dzienniku sesji, tak samo jak wartość okna spoza zakresu.
 
@@ -120,13 +131,13 @@ zdarzenie `context.window_notice` w dzienniku sesji, tak samo jak wartość okna
 
 Przebieg: punkt rozszerzenia `session.compact` (odmowa pomija kompakcję, `messages` ją zastępują),
 hook `PreCompact`, żądanie streszczenia ze wspólnym prefiksem tury i źródłem `compact`, po błędzie albo
-odpowiedzi bez tekstu żądanie samodzielne bez narzędzi, do `DANACO_CONTEXT_COMPACT_PTL_RETRIES` (3)
+odpowiedzi bez tekstu żądanie samodzielne bez narzędzi, do `DANACO_CODE_CLI_CONTEXT_COMPACT_PTL_RETRIES` (3)
 ponowień po `prompt is too long` z odcięciem najstarszych grup rund. Odpowiedź musi mieć blok
 `<summary>`. Wiadomość ze streszczeniem zaczyna zdanie „This session is being continued from a previous
 conversation…”, po nim blok `<system-reminder>` z `<tools-used-before-summary>` (posortowane nazwy
 narzędzi użytych w rozmowie), streszczenie i noty pierwowzoru. Wraca do
-`DANACO_CONTEXT_COMPACT_RESTORE_FILES` (5) ostatnio czytanych plików z bieżącą treścią, każdy do
-`DANACO_CONTEXT_COMPACT_RESTORE_FILE_TOKENS` (5000) tokenów; plik dłuższy wraca jako nota „Note:
+`DANACO_CODE_CLI_CONTEXT_COMPACT_RESTORE_FILES` (5) ostatnio czytanych plików z bieżącą treścią, każdy do
+`DANACO_CODE_CLI_CONTEXT_COMPACT_RESTORE_FILE_TOKENS` (5000) tokenów; plik dłuższy wraca jako nota „Note:
 <plik> was read before the last conversation was summarized, but the contents are too large to
 include. Use Read tool if you need to access it.” Potem hooki `SessionStart` (`source: compact`) i
 `PostCompact` oraz zdarzenie `context.compacted`.
@@ -137,24 +148,24 @@ przyczyną `compact`, transkrypt dostaje wpis `compact_boundary` i wiadomości n
 cache oczekuje spadku odczytu (`cache.compact` z trybem żądania streszczenia), a stan czyszczenia
 wyników wygasa.
 
-Wyłączniki: trzy szybkie ponowne zapełnienia (`DANACO_CONTEXT_THRASH_TURNS`, `DANACO_CONTEXT_THRASH_TRIPS`)
-kończą turę powodem `rapid_refill_breaker`; `DANACO_CONTEXT_COMPACT_FAILURE_LIMIT` (3) kolejnych
+Wyłączniki: trzy szybkie ponowne zapełnienia (`DANACO_CODE_CLI_CONTEXT_THRASH_TURNS`, `DANACO_CODE_CLI_CONTEXT_THRASH_TRIPS`)
+kończą turę powodem `rapid_refill_breaker`; `DANACO_CODE_CLI_CONTEXT_COMPACT_FAILURE_LIMIT` (3) kolejnych
 nieudanych kompakcji automatycznych wyłącza je do końca pętli zapytania z komunikatem „Could not
 compact · try /compact” albo „Could not compact · <przyczyna>”, a następna wiadomość próbuje ponownie.
-`DANACO_CONTEXT_AUTO_COMPACT_ENABLED=false` wyłącza kompakcję automatyczną, a
-`DANACO_CONTEXT_COMPACT_ENABLED=false` każdą kompakcję; poziom blokady kończy wtedy turę komunikatem
+`DANACO_CODE_CLI_CONTEXT_AUTO_COMPACT_ENABLED=false` wyłącza kompakcję automatyczną, a
+`DANACO_CODE_CLI_CONTEXT_COMPACT_ENABLED=false` każdą kompakcję; poziom blokady kończy wtedy turę komunikatem
 „Prompt is too long” i powodem `blocking_limit`.
 
 ## 6. Czyszczenie starych wyników
 
-Po powrocie z bezczynności dłuższej niż `DANACO_CONTEXT_TOOL_CLEARING_IDLE_SECONDS` (3900 s):
+Po powrocie z bezczynności dłuższej niż `DANACO_CODE_CLI_CONTEXT_TOOL_CLEARING_IDLE_SECONDS` (3900 s):
 
-| `DANACO_CONTEXT_TOOL_CLEARING` | Zachowanie |
+| `DANACO_CODE_CLI_CONTEXT_TOOL_CLEARING` | Zachowanie |
 |---|---|
-| `on` | żądania tury do następnej kompakcji niosą `context_management` z `clear_tool_uses_20250919` i betą zarządzania kontekstem; treść wyników narzędzi natywnych w doręczeniach, której edycja serwera nie obejmuje, czyści Code CLI przy powrocie, gdy wywołań jest więcej niż `DANACO_CONTEXT_TOOL_CLEARING_KEEP` (12) + 15, zostawiając 12 ostatnich i przy oszczędności od `DANACO_CONTEXT_TOOL_CLEARING_CLEAR_AT_LEAST_TOKENS` (20000) |
+| `on` | żądania tury do następnej kompakcji niosą `context_management` z `clear_tool_uses_20250919` i betą zarządzania kontekstem; treść wyników narzędzi natywnych w doręczeniach, której edycja serwera nie obejmuje, czyści Code CLI przy powrocie, gdy wywołań jest więcej niż `DANACO_CODE_CLI_CONTEXT_TOOL_CLEARING_KEEP` (12) + 15, zostawiając 12 ostatnich i przy oszczędności od `DANACO_CODE_CLI_CONTEXT_TOOL_CLEARING_CLEAR_AT_LEAST_TOKENS` (20000) |
 | odmowa modelu albo odrzucenie pola | ponowienie bez edycji i mikrokompakcja; model, który odmówił, nie dostaje edycji do końca procesu |
 | `shadow` | plan edycji w dzienniku zdarzeniem `context.tool_clearing` |
-| `off` | mikrokompakcja: wyniki narzędzi Read, Bash, PowerShell, SearchContent, SearchFile, SearchWeb, Fetch, Edit i Write starsze niż `DANACO_CONTEXT_MICROCOMPACT_KEEP_RECENT` (5) ostatnich wywołań, przy oszczędności od `DANACO_CONTEXT_MICROCOMPACT_MIN_SAVED_TOKENS` (20000) |
+| `off` | mikrokompakcja: wyniki narzędzi Read, Bash, PowerShell, SearchContent, SearchFile, SearchWeb, Fetch, Edit i Write starsze niż `DANACO_CODE_CLI_CONTEXT_MICROCOMPACT_KEEP_RECENT` (5) ostatnich wywołań, przy oszczędności od `DANACO_CODE_CLI_CONTEXT_MICROCOMPACT_MIN_SAVED_TOKENS` (20000) |
 
 Wyczyszczona treść (blok `tool_result` albo treść wyniku pracy `work-N` w bloku `<task-notification>`)
 trafia do `<katalog sesji>/tool-results/<tool_use_id>.txt`, a w rozmowie zostaje `<persisted-output>Tool
@@ -173,13 +184,13 @@ zachowuje pełną treść. Dziennik: `context.microcompact` (`toolsCleared`, `to
 | `/init` | polecenie promptowe tworzące `DANACO.md` projektu |
 | `/compact [instrukcje]` | kompakcja ręczna |
 | `/context` | raport zajętości, progów, okna i jego źródła |
-| `/autocompact <liczba tokenów>` | okno autokompakcji sesji (źródło `settings`) w zakresie `DANACO_CONTEXT_WINDOW_MIN_TOKENS`–`DANACO_CONTEXT_WINDOW_MAX_TOKENS`; zmienna `DANACO_CONTEXT_AUTO_COMPACT_WINDOW` ma pierwszeństwo |
+| `/autocompact <liczba tokenów>` | okno autokompakcji sesji (źródło `settings`) w zakresie `DANACO_CODE_CLI_CONTEXT_WINDOW_MIN_TOKENS`–`DANACO_CODE_CLI_CONTEXT_WINDOW_MAX_TOKENS`; zmienna `DANACO_CODE_CLI_CONTEXT_AUTO_COMPACT_WINDOW` ma pierwszeństwo |
 
 ## 8. Odstępstwa od pierwowzoru
 
 | Element | Code CLI | Pierwowzór |
 |---|---|---|
-| wyciąg pamięci, lint zapisu, czyszczenie wyników | włączone domyślnie (`DANACO_MEMORY_EXTRACT_ENABLED`, `DANACO_MEMORY_WRITE_LINT`, `DANACO_CONTEXT_TOOL_CLEARING=on`) | za flagami serwera |
+| wyciąg pamięci, lint zapisu, czyszczenie wyników | włączone domyślnie (`DANACO_CODE_CLI_MEMORY_EXTRACT_ENABLED`, `DANACO_CODE_CLI_MEMORY_WRITE_LINT`, `DANACO_CODE_CLI_CONTEXT_TOOL_CLEARING=on`) | za flagami serwera |
 | wyniki narzędzi natywnych | treść w doręczeniu `<task-notification>`, czyszczona po stronie klienta także przy edycji serwera | wynik w bloku `tool_result` |
 | instrukcje projektu | bloki `system` za częścią dynamiczną | kontekst w wiadomościach |
 
@@ -199,3 +210,7 @@ zachowuje pełną treść. Dziennik: `context.microcompact` (`toolsCleared`, `to
 Oprogramowanie własnościowe i poufne. Wsparcie: support@danaco-group.pl
 Danaco Code 1.1.0 — koniec pliku.
 -->
+
+<!-- Copyright (c) 2026 Danaco Official | Danaco Holding Group Sp. z o.o. All rights reserved. -->
+<!-- Use is subject to license terms: see the LICENSE file or https://www.danaco-group.pl -->
+<!-- Support: support@danaco-group.pl -->

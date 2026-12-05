@@ -1,0 +1,7 @@
+# Wyjątki od kontroli standardu projektu (warstwa 1): reguła, wzorzec ścieżki, uzasadnienie; kolumny rozdziela tabulator.
+# Reguła to identyfikator (na przykład naming.case), grupa z gwiazdką (naming.*) albo gwiazdka. Wzorzec to glob; `katalog/**` obejmuje drzewo.
+# Wiersz bez uzasadnienia jest błędem konfiguracji. Wyjątek wpisuje się tylko dla pliku, którego nie da się zmienić (wymóg narzędzia, kod zewnętrzny).
+naming.language	tests/integration/build/fixtures/media/*-pol.*	Kod języka ISO 639-3 (pol) w nazwie pliku próbnego; nazwy plików budują się z kodów języków.
+naming.case	packages/engine/src/tools/native/**	Nazwy plików PROGRAM.md, SKILL.md i IMPORT.json oraz nazwy katalogów narzędzi (PascalCase, na przykład Read) są wymagane przez ładowarkę narzędzi i umiejętności.
+host.paths	tests/integration/ci/host-literals.test.ts	Test sprawdza wykrywanie ścieżek i nazw hosta serwera, więc zawiera wzorce takich literałów.
+docs.phase-document	packages/engine/src/tools/native/plugins/**/SKILL.md	Opis narzędzia (Status, GitStatus, SessionRewind, TaskDispatch) mówi o stanie i przebiegu pracy jako o przedmiocie narzędzia, nie o przebiegu prac nad dokumentem.

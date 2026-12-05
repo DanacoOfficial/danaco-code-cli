@@ -1,0 +1,15 @@
+{
+  "name": "@danaco-code-cli/sdk",
+  "version": "1.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Klient bramy API: komunikaty, strumienie zdarzeń, ponawianie, błędy i zużycie tokenów.",
+  "license": "SEE LICENSE IN ../../LICENSE",
+  "exports": {
+    "./*": "./src/*"
+  },
+  "dependencies": {
+    "@danaco-code-cli/config": "workspace:*",
+    "@danaco-code-cli/shared": "workspace:*"
+  }
+}

@@ -1,0 +1,80 @@
+{
+  "name": "prompt-query",
+  "title": "Kolejka wiadomości Operatora",
+  "version": "1.1.0",
+  "kind": "program",
+  "family": null,
+  "programs": [
+    "prompt-query"
+  ],
+  "description": "Kolejka wiadomości Operatora wydawanych agentowi pojedynczo po każdej turze zakończonej raportem końcowym. Kolejkę prowadzi wyłącznie Operator; agent odczytuje jedynie liczbę pozycji oczekujących i stan wydawania.",
+  "license": "LICENSE",
+  "tools": [
+    {
+      "name": "PromptQuery",
+      "short": "Kolejka wiadomości Operatora: po każdej turze agenta zakończonej raportem końcowym wydaje mu jedną pozycję jako kolejną wiadomość Operatora. Agent może wyłącznie odczytać liczbę pozycji oczekujących i stan wydawania; dodawanie, podgląd, zmiana kolejności i usuwanie są zastrzeżone dla Operatora. Własne zadania agent prowadzi w TaskCreate i TaskList.",
+      "program": "prompt-query",
+      "path": "tools/PromptQuery",
+      "side_effects": "write",
+      "operator": false,
+      "commands": [
+        "count",
+        "list",
+        "show",
+        "add",
+        "edit",
+        "move",
+        "first",
+        "last",
+        "swap",
+        "order",
+        "remove",
+        "skip",
+        "requeue",
+        "clear",
+        "pause",
+        "resume"
+      ]
+    }
+  ],
+  "skills": [
+    {
+      "name": "prompt-query",
+      "tool": "PromptQuery",
+      "path": "tools/PromptQuery/SKILL.md",
+      "description": "Kolejka wiadomości Operatora dla agenta: jedna pozycja wydawana po każdej turze zakończonej raportem końcowym; polecenia dodawania, podglądu, zmiany kolejności, pomijania, usuwania, ponownego wstawiania oraz wstrzymania i wznowienia wydawania. Używaj, gdy pada „dodaj to do kolejki”, „ile wiadomości czeka w kolejce”, „przesuń ten prompt na początek”, „wstrzymaj kolejkę”, „pokaż historię kolejki”, oraz gdy agent ma sprawdzić, czy po raporcie końcowym nadejdzie kolejna wiadomość Operatora."
+    }
+  ],
+  "variables": [
+    {
+      "name": "DANACO_CODE_CLI_TOOLS_PROMPT_QUERY_CONTENT_MAX",
+      "default": "100000",
+      "description": "największa długość treści pozycji w znakach",
+      "source": "prompt-query/README.md"
+    },
+    {
+      "name": "DANACO_CODE_CLI_TOOLS_PROMPT_QUERY_HISTORY_MAX",
+      "default": "1000",
+      "description": "liczba zachowanych wpisów historii; starsze są usuwane",
+      "source": "prompt-query/README.md"
+    },
+    {
+      "name": "DANACO_CODE_CLI_TOOLS_PROMPT_QUERY_LOCK_STALE_MS",
+      "default": "30000",
+      "description": "wiek, po którym blokada jest uznawana za porzuconą",
+      "source": "prompt-query/README.md"
+    },
+    {
+      "name": "DANACO_CODE_CLI_TOOLS_PROMPT_QUERY_LOCK_TIMEOUT_MS",
+      "default": "5000",
+      "description": "limit oczekiwania na blokadę",
+      "source": "prompt-query/README.md"
+    },
+    {
+      "name": "DANACO_CODE_CLI_TOOLS_PROMPT_QUERY_QUEUE_MAX",
+      "default": "500",
+      "description": "największa liczba pozycji oczekujących",
+      "source": "prompt-query/README.md"
+    }
+  ]
+}

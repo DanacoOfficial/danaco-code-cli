@@ -1,0 +1,289 @@
+{
+  "tool": "AgentReview",
+  "input_schema": {
+    "type": "object",
+    "properties": {
+      "action": {
+        "type": "string",
+        "enum": [
+          "start",
+          "combine",
+          "show",
+          "list"
+        ],
+        "description": "Polecenie: start (uruchamia panel i zwraca werdykt); combine (scala gotowe raporty recenzentów w werdykt); show (ponowny odczyt werdyktu z filtrem ustaleń); list (wykaz przeglądów sesji). Domyślnie start."
+      },
+      "revision": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 200,
+        "description": "Rewizja albo zakres a..b do przeglądu. Domyślnie brak (drzewo robocze względem HEAD)."
+      },
+      "staged": {
+        "type": "boolean",
+        "description": "Przegląd zmian przygotowanych do rewizji. Domyślnie false."
+      },
+      "files": {
+        "type": "array",
+        "minItems": 1,
+        "maxItems": 200,
+        "items": {
+          "type": "string",
+          "minLength": 1
+        },
+        "description": "Pliki do przeglądu w całości. Domyślnie brak."
+      },
+      "number": {
+        "type": "integer",
+        "minimum": 1,
+        "description": "Numer agenta w tle, którego worktree podlega przeglądowi. Domyślnie brak."
+      },
+      "directory": {
+        "type": "string",
+        "minLength": 1,
+        "description": "Katalog repozytorium. Domyślnie katalog roboczy sesji."
+      },
+      "checklist": {
+        "type": "array",
+        "minItems": 1,
+        "maxItems": 5,
+        "items": {
+          "type": "string",
+          "enum": [
+            "correctness",
+            "security",
+            "coverage",
+            "naming",
+            "documentation"
+          ]
+        },
+        "description": "Punkty listy kontrolnej: correctness, security, coverage, naming, documentation. Domyślnie wszystkie."
+      },
+      "panel_size": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 3,
+        "description": "Liczba niezależnych recenzentów na punkt listy; zgodne ustalenia podnoszą wagę. Domyślnie 1."
+      },
+      "focus": {
+        "type": "string",
+        "maxLength": 2000,
+        "description": "Dodatkowe wskazania dla recenzentów. Domyślnie brak."
+      },
+      "model": {
+        "type": "string",
+        "minLength": 1,
+        "description": "Model recenzentów. Domyślnie wartość DANACO_CODE_CLI_TOOLS_AGENTS_REVIEW_MODEL albo model konta."
+      },
+      "effort": {
+        "type": "string",
+        "enum": [
+          "low",
+          "medium",
+          "high",
+          "xhigh",
+          "max"
+        ],
+        "description": "Wysiłek modelu recenzentów. Domyślnie wartość konta."
+      },
+      "max_turns": {
+        "type": "integer",
+        "minimum": 0,
+        "description": "Limit tur jednego recenzenta. Domyślnie 0 (bez limitu)."
+      },
+      "budget_usd": {
+        "type": "number",
+        "minimum": 0,
+        "description": "Budżet jednego recenzenta w USD, nie większy niż udział w limicie Operatora. Domyślnie 0 (udział w limicie Operatora)."
+      },
+      "weights": {
+        "type": "object",
+        "properties": {
+          "correctness": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 10,
+            "description": "Waga punktu correctness. Domyślnie 3."
+          },
+          "security": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 10,
+            "description": "Waga punktu security. Domyślnie 3."
+          },
+          "coverage": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 10,
+            "description": "Waga punktu coverage. Domyślnie 2."
+          },
+          "naming": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 10,
+            "description": "Waga punktu naming. Domyślnie 1."
+          },
+          "documentation": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 10,
+            "description": "Waga punktu documentation. Domyślnie 1."
+          }
+        },
+        "additionalProperties": false,
+        "description": "Wagi punktów listy kontrolnej w ocenie łącznej (0–10). Domyślnie correctness 3, security 3, coverage 2, naming 1, documentation 1."
+      },
+      "block_on": {
+        "type": "string",
+        "enum": [
+          "critical",
+          "high",
+          "medium"
+        ],
+        "description": "Najniższa waga ustalenia, która wymusza decyzję REQUEST_CHANGES. Domyślnie high."
+      },
+      "min_score": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 100,
+        "description": "Ocena łączna, poniżej której decyzją jest REQUEST_CHANGES. Domyślnie 0 (bez progu)."
+      },
+      "reports": {
+        "type": "array",
+        "minItems": 1,
+        "maxItems": 30,
+        "items": {
+          "type": "object",
+          "properties": {
+            "item": {
+              "type": "string",
+              "enum": [
+                "correctness",
+                "security",
+                "coverage",
+                "naming",
+                "documentation"
+              ],
+              "description": "Punkt listy kontrolnej raportu."
+            },
+            "reviewer": {
+              "type": "string",
+              "maxLength": 80,
+              "description": "Oznaczenie recenzenta."
+            },
+            "result": {
+              "type": "object",
+              "description": "Raport: verdict, summary, findings."
+            }
+          },
+          "required": [
+            "item",
+            "result"
+          ],
+          "additionalProperties": false
+        },
+        "description": "Raporty recenzentów w schemacie ustaleń (verdict, summary, findings). Domyślnie brak (wymagany)."
+      },
+      "review_id": {
+        "type": "string",
+        "pattern": "^review-[0-9]+$",
+        "description": "Identyfikator przeglądu z wyniku albo wykazu (review-N). Domyślnie brak (wymagany)."
+      },
+      "min_severity": {
+        "type": "string",
+        "enum": [
+          "critical",
+          "high",
+          "medium",
+          "low",
+          "info"
+        ],
+        "description": "Najniższa waga pokazywanych ustaleń. Domyślnie info (wszystkie)."
+      },
+      "item": {
+        "type": "string",
+        "enum": [
+          "correctness",
+          "security",
+          "coverage",
+          "naming",
+          "documentation"
+        ],
+        "description": "Ustalenia jednego punktu listy kontrolnej. Domyślnie wszystkie punkty."
+      },
+      "file": {
+        "type": "string",
+        "minLength": 1,
+        "description": "Fragment ścieżki pliku ustaleń. Domyślnie wszystkie pliki."
+      },
+      "detail": {
+        "type": "boolean",
+        "description": "Dołącza dowody ustaleń. Domyślnie false."
+      },
+      "max_chars": {
+        "type": "integer",
+        "minimum": 0,
+        "description": "Limit znaków wyniku w kontekście; pełny wynik zawsze w pliku sesji. Domyślnie 1000."
+      }
+    },
+    "required": [],
+    "additionalProperties": false
+  },
+  "commands": {
+    "parameter": "action",
+    "default": "start",
+    "entries": {
+      "start": {
+        "description": "uruchamia panel i zwraca werdykt",
+        "required": [],
+        "parameters": [
+          "revision",
+          "staged",
+          "files",
+          "number",
+          "directory",
+          "checklist",
+          "panel_size",
+          "focus",
+          "model",
+          "effort",
+          "max_turns",
+          "budget_usd",
+          "weights",
+          "block_on",
+          "min_score"
+        ]
+      },
+      "combine": {
+        "description": "scala gotowe raporty recenzentów w werdykt",
+        "required": [
+          "reports"
+        ],
+        "parameters": [
+          "reports",
+          "weights",
+          "block_on",
+          "min_score"
+        ]
+      },
+      "show": {
+        "description": "ponowny odczyt werdyktu z filtrem ustaleń",
+        "required": [
+          "review_id"
+        ],
+        "parameters": [
+          "review_id",
+          "min_severity",
+          "item",
+          "file",
+          "detail"
+        ]
+      },
+      "list": {
+        "description": "wykaz przeglądów sesji",
+        "required": [],
+        "parameters": []
+      }
+    }
+  }
+}

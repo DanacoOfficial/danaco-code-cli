@@ -1,0 +1,121 @@
+{
+  "tool": "AgentHandback",
+  "input_schema": {
+    "type": "object",
+    "properties": {
+      "action": {
+        "type": "string",
+        "enum": [
+          "submit",
+          "expect",
+          "read",
+          "schema",
+          "list"
+        ],
+        "description": "Polecenie: submit (agent w tle zwraca wynik); expect (zlecający rejestruje schemat wyniku); read (odczyt przyjętego wyniku albo jednego pola); schema (schemat wymagany od agenta); list (wykaz zwrotów sesji). Domyślnie submit."
+      },
+      "number": {
+        "type": "integer",
+        "minimum": 1,
+        "description": "Numer agenta w tle. Domyślnie numer bieżącego agenta ze zmiennej DANACO_CODE_CLI_TOOLS_AGENTS_NUMBER."
+      },
+      "result": {
+        "type": "object",
+        "description": "Wynik agenta jako obiekt JSON zgodny z zarejestrowanym schematem. Domyślnie brak (wymagany)."
+      },
+      "status": {
+        "type": "string",
+        "enum": [
+          "done",
+          "partial",
+          "failed"
+        ],
+        "description": "Stan pracy agenta: done (komplet), partial (część) albo failed (niepowodzenie). Domyślnie done."
+      },
+      "summary": {
+        "type": "string",
+        "maxLength": 500,
+        "description": "Jednozdaniowe podsumowanie do wykazu. Domyślnie puste."
+      },
+      "artifacts": {
+        "type": "array",
+        "maxItems": 50,
+        "items": {
+          "type": "string",
+          "minLength": 1
+        },
+        "description": "Ścieżki plików będących częścią wyniku. Domyślnie brak."
+      },
+      "replace": {
+        "type": "boolean",
+        "description": "Zastępuje wynik już przyjęty. Domyślnie false."
+      },
+      "schema": {
+        "type": "object",
+        "description": "Schemat JSON wyniku (type object, properties, required). Domyślnie brak (wymagany)."
+      },
+      "field": {
+        "type": "string",
+        "minLength": 1,
+        "description": "Ścieżka pola wyniku, np. files[0].path; zwracana jest tylko jego wartość. Domyślnie cały wynik."
+      },
+      "max_chars": {
+        "type": "integer",
+        "minimum": 0,
+        "description": "Limit znaków wyniku w kontekście; pełny wynik zawsze w pliku sesji. Domyślnie 1000."
+      }
+    },
+    "required": [],
+    "additionalProperties": false
+  },
+  "commands": {
+    "parameter": "action",
+    "default": "submit",
+    "entries": {
+      "submit": {
+        "description": "agent w tle zwraca wynik",
+        "required": [
+          "result"
+        ],
+        "parameters": [
+          "number",
+          "result",
+          "status",
+          "summary",
+          "artifacts",
+          "replace"
+        ]
+      },
+      "expect": {
+        "description": "zlecający rejestruje schemat wyniku",
+        "required": [
+          "schema"
+        ],
+        "parameters": [
+          "number",
+          "schema"
+        ]
+      },
+      "read": {
+        "description": "odczyt przyjętego wyniku albo jednego pola",
+        "required": [],
+        "parameters": [
+          "number",
+          "field"
+        ]
+      },
+      "schema": {
+        "description": "schemat wymagany od agenta",
+        "required": [],
+        "parameters": [
+          "number"
+        ]
+      },
+      "list": {
+        "description": "wykaz zwrotów sesji",
+        "required": [],
+        "parameters": []
+      }
+    }
+  }
+}

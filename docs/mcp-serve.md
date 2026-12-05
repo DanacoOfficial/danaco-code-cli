@@ -1,3 +1,14 @@
+<!-- Copyright (c) 2026 Danaco Official | Danaco Holding Group Sp. z o.o. All rights reserved. -->
+<!-- Use is subject to license terms: see the LICENSE file or https://www.danaco-group.pl -->
+<!-- https://github.com/DanacoOfficial | support@danaco-group.pl -->
+<!-- -->
+<!-- Module:           docs/mcp-serve.md -->
+<!-- Responsibility:   Documents mcp-serve.md. -->
+<!-- Dependencies:     none -->
+<!-- Author:           Danaco Official -->
+<!-- Version:          1.1.0, 2026-12-05 -->
+<!-- License:          see the LICENSE file or https://www.danaco-group.pl -->
+
 <!--
 Dokument:         Serwer MCP: polecenie danaco-code mcp serve
 Odpowiedzialność: Dokument opisuje tryb serwera MCP Code CLI: uruchomienie, obsługiwane metody JSON-RPC, wersje protokołu, listę dozwolonych skutków ubocznych, środowisko serwera oraz kody błędów.
@@ -72,7 +83,7 @@ zdarzeniem. W trybie serwera wywołanie `tools/call` kończy się dopiero po dor
 
 | Zmienna | Wartość domyślna | Znaczenie |
 |---|---|---|
-| `DANACO_PROGRAMS_PROTOCOL_VERSION` | wersja protokołu opublikowana 18 czerwca 2025 r. (zapis rok-miesiąc-dzień) | wersja protokołu zgłaszana, gdy klient żąda wersji nieobsługiwanej |
+| `DANACO_CODE_CLI_PROGRAMS_PROTOCOL_VERSION` | wersja protokołu opublikowana 18 czerwca 2025 r. (zapis rok-miesiąc-dzień) | wersja protokołu zgłaszana, gdy klient żąda wersji nieobsługiwanej |
 
 Serwer przyjmuje od klienta wersję opublikowaną 26 marca 2025 r. oraz wersję skonfigurowaną. Gdy klient żąda innej
 wersji, odpowiedź `initialize` zawiera wersję skonfigurowaną.
@@ -91,7 +102,7 @@ ubocznych, sprawdzana przed każdym wywołaniem narzędzia.
 | `none` | brak dozwolonych skutków (wartość pojedyncza) |
 
 Listę ustala opcja `--allow` (wartości oddzielone przecinkami), a przy jej braku zmienna
-`DANACO_PROGRAMS_SERVE_ALLOW`. Domyślnie dozwolony jest wyłącznie odczyt (`read`). Opcja ma
+`DANACO_CODE_CLI_PROGRAMS_SERVE_ALLOW`. Domyślnie dozwolony jest wyłącznie odczyt (`read`). Opcja ma
 pierwszeństwo przed zmienną.
 
 Wywołanie narzędzia, którego skutek nie należy do listy, zwraca wynik z `isError: true` i tekstem
@@ -124,10 +135,14 @@ Błędy wykonania narzędzia i odmowa zgody nie są błędami protokołu: odpowi
 
 Kody wyjścia procesu: `0` — wejście zamknięte, praca zakończona; `1` — nie udało się zbudować rejestru
 narzędzi, opcja `--allow` zawiera nieznany skutek (`mcp serve: unknown side effect "<nazwa>" in
---allow`, a przy zmiennej `in DANACO_PROGRAMS_SERVE_ALLOW`) albo środowisko serwera nie jest dołączone.
+--allow`, a przy zmiennej `in DANACO_CODE_CLI_PROGRAMS_SERVE_ALLOW`) albo środowisko serwera nie jest dołączone.
 
 <!--
 (c) 2026 Danaco Official [Danaco Holding Group Sp. z o.o.]. Wszelkie prawa zastrzeżone.
 Oprogramowanie własnościowe i poufne. Wsparcie: support@danaco-group.pl
 Danaco Code 1.1.0 — koniec pliku.
 -->
+
+<!-- Copyright (c) 2026 Danaco Official | Danaco Holding Group Sp. z o.o. All rights reserved. -->
+<!-- Use is subject to license terms: see the LICENSE file or https://www.danaco-group.pl -->
+<!-- Support: support@danaco-group.pl -->

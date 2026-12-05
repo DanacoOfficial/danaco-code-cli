@@ -1,0 +1,131 @@
+{
+  "name": "cron",
+  "title": "Zadania terminowe",
+  "version": "1.1.0",
+  "kind": "family",
+  "family": "Cron",
+  "programs": [
+    "cron"
+  ],
+  "description": "Harmonogram sesji: polecenia bash i przypomnienia wykonywane według wyrażenia cron, co interwał albo jednorazowo, z wynikiem każdego uruchomienia doręczanym zdarzeniem i terminami trwałymi po wznowieniu sesji. Zadanie tworzy i uruchamia ręcznie CronCreate, wykaz z historią uruchomień podaje CronList, a wstrzymanie, wznowienie i usunięcie do kosza sesji wykonuje CronDelete; zadania nie uruchamiają agentów.",
+  "license": "LICENSE",
+  "tools": [
+    {
+      "name": "CronCreate",
+      "short": "Tworzy zadanie terminowe sesji: polecenie bash albo przypomnienie według wyrażenia cron, interwału albo jednorazowo o wskazanej porze, z wynikiem uruchomień w zdarzeniach; uruchamia też zadanie od razu. Użyj zamiast czekania i pętli odpytującej, gdy coś ma się stać później albo cyklicznie. Nie uruchamia agentów, a polecenie na teraz wykonuje Bash.",
+      "program": "cron",
+      "path": "tools/CronCreate",
+      "side_effects": "exec",
+      "operator": false,
+      "commands": [
+        "create",
+        "run",
+        "tick"
+      ]
+    },
+    {
+      "name": "CronDelete",
+      "short": "Usuwa zadania terminowe sesji do kosza sesji z możliwością cofnięcia, przy wielu zadaniach po podglądzie z planem, oraz wstrzymuje je bez usuwania i wznawia. Użyj, gdy zadanie cykliczne albo przypomnienie nie jest już potrzebne lub ma zostać czasowo zawieszone. Identyfikatory zadań podaje CronList, a usunięte zadanie przywraca Undo.",
+      "program": "cron",
+      "path": "tools/CronDelete",
+      "side_effects": "write",
+      "operator": false,
+      "commands": [
+        "delete",
+        "pause",
+        "resume"
+      ]
+    },
+    {
+      "name": "CronList",
+      "short": "Zwraca wykaz zadań terminowych sesji ze stanem, harmonogramem, następnym terminem i wynikiem ostatniego uruchomienia, a dla wskazanego zadania akcję, limity i historię uruchomień z plikami wyjścia. Użyj, aby sprawdzić plan i poznać identyfikator przed wstrzymaniem albo usunięciem zadania; tworzy je CronCreate, a zmienia i usuwa CronDelete.",
+      "program": "cron",
+      "path": "tools/CronList",
+      "side_effects": "read",
+      "operator": false,
+      "commands": []
+    }
+  ],
+  "skills": [
+    {
+      "name": "cron-create",
+      "tool": "CronCreate",
+      "path": "tools/CronCreate/SKILL.md",
+      "description": "Tworzy zadanie terminowe sesji: polecenie bash albo przypomnienie uruchamiane według wyrażenia cron, co stały interwał albo jednorazowo o wskazanej porze; wynik każdego uruchomienia przychodzi zdarzeniem. Uruchamia też istniejące zadanie od razu. Używaj, gdy pada „sprawdzaj co 10 minut”, „przypomnij mi za godzinę”, „uruchamiaj testy co noc”, „zrób to o 8:30 w dni robocze”, „odpal to zadanie teraz”, oraz zamiast `sleep`, pętli odpytującej i `crontab -e`."
+    },
+    {
+      "name": "cron-delete",
+      "tool": "CronDelete",
+      "path": "tools/CronDelete/SKILL.md",
+      "description": "Usuwa zadania terminowe sesji do kosza sesji (wiele zadań przez podgląd z identyfikatorem planu), a także wstrzymuje je bez usuwania i wznawia. Używaj, gdy pada „usuń to przypomnienie”, „przestań to uruchamiać”, „wstrzymaj harmonogram na czas wdrożenia”, „wznów zadanie”, „wyczyść wszystkie zaplanowane zadania”."
+    },
+    {
+      "name": "cron-list",
+      "tool": "CronList",
+      "path": "tools/CronList/SKILL.md",
+      "description": "Zwraca wykaz zadań terminowych sesji: stan, harmonogram, następny termin i wynik ostatniego uruchomienia, a dla wskazanego zadania akcję, limity i historię ostatnich uruchomień z plikami wyjścia. Używaj, gdy pada „jakie mam zaplanowane zadania”, „kiedy następne uruchomienie”, „czy przypomnienie jest ustawione”, „co zwróciło ostatnie uruchomienie”, „dlaczego zadanie się nie wykonało”, oraz przed wstrzymaniem albo usunięciem zadania."
+    }
+  ],
+  "variables": [
+    {
+      "name": "DANACO_CODE_CLI_TOOLS_CORE_DEFERRED_MAX",
+      "default": "64",
+      "description": "limit rekordów odroczonych sesji; nie może być niższy od liczby zadań aktywnych",
+      "source": "cron/README.md"
+    },
+    {
+      "name": "DANACO_CODE_CLI_TOOLS_CORE_WORK_POOL_LIMIT_CRON",
+      "default": "16",
+      "description": "liczba równoległych uruchomień zadań harmonogramu (pula `cron`)",
+      "source": "cron/README.md"
+    },
+    {
+      "name": "DANACO_CODE_CLI_TOOLS_CRON_CONSENT_EACH_RUN",
+      "default": "wyłączone",
+      "description": "`1`: prośba o zgodę Code CLI przed każdym terminowym uruchomieniem polecenia",
+      "source": "cron/README.md"
+    },
+    {
+      "name": "DANACO_CODE_CLI_TOOLS_CRON_HISTORY_KEEP",
+      "default": "20",
+      "description": "liczba uruchomień w historii zadania",
+      "source": "cron/README.md"
+    },
+    {
+      "name": "DANACO_CODE_CLI_TOOLS_CRON_MAX_ACTIVE",
+      "default": "50",
+      "description": "limit zadań aktywnych i wstrzymanych",
+      "source": "cron/README.md"
+    },
+    {
+      "name": "DANACO_CODE_CLI_TOOLS_CRON_MAX_RUNTIME_S",
+      "default": "86400",
+      "description": "górna granica `timeout_s`",
+      "source": "cron/README.md"
+    },
+    {
+      "name": "DANACO_CODE_CLI_TOOLS_CRON_MIN_INTERVAL_S",
+      "default": "30",
+      "description": "najkrótszy interwał",
+      "source": "cron/README.md"
+    },
+    {
+      "name": "DANACO_CODE_CLI_TOOLS_CRON_MISFIRE_S",
+      "default": "120",
+      "description": "próg spóźnienia terminu",
+      "source": "cron/README.md"
+    },
+    {
+      "name": "DANACO_CODE_CLI_TOOLS_CRON_RETRY_S",
+      "default": "60",
+      "description": "okres ponowienia terminu nieprzyjętego przez wykonawcę",
+      "source": "cron/README.md"
+    },
+    {
+      "name": "DANACO_CODE_CLI_TOOLS_CRON_TIMEOUT_S",
+      "default": "900",
+      "description": "domyślny limit czasu uruchomienia",
+      "source": "cron/README.md"
+    }
+  ]
+}

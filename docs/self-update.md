@@ -1,3 +1,14 @@
+<!-- Copyright (c) 2026 Danaco Official | Danaco Holding Group Sp. z o.o. All rights reserved. -->
+<!-- Use is subject to license terms: see the LICENSE file or https://www.danaco-group.pl -->
+<!-- https://github.com/DanacoOfficial | support@danaco-group.pl -->
+<!-- -->
+<!-- Module:           docs/self-update.md -->
+<!-- Responsibility:   Documents self-update.md. -->
+<!-- Dependencies:     none -->
+<!-- Author:           Danaco Official -->
+<!-- Version:          1.1.0, 2026-12-05 -->
+<!-- License:          see the LICENSE file or https://www.danaco-group.pl -->
+
 <!--
 Dokument:         Samoaktualizacja i kanał wydań
 Odpowiedzialność: Dokument opisuje polecenie /update, przebieg bezpiecznej podmiany pliku wykonywalnego, konfigurację kanału wydań, format manifestu, kody błędów oraz proces wydawniczy.
@@ -58,16 +69,16 @@ interpretera (`bun`, `node`, `deno`) kończy się błędem `ERR_UPDATE_NOT_STAND
 
 | Zmienna | Wartość domyślna | Znaczenie |
 |---|---|---|
-| `DANACO_UPDATE_URL` | brak | pełny adres manifestu; ma pierwszeństwo przed adresem wyprowadzonym z adresu interfejsu danaco-code |
-| `DANACO_UPDATE_CHANNEL` | `stable` | kanał wydań |
-| `DANACO_UPDATE_PATH` | `/v1/updates/{channel}/manifest.json` | szablon ścieżki manifestu względem adresu interfejsu danaco-code; `{channel}` jest zastępowany kanałem |
-| `DANACO_UPDATE_KEY_ID` | brak | wymagany odcisk klucza wydawcy; manifest podpisany innym kluczem jest odrzucany |
-| `DANACO_UPDATE_TIMEOUT_MS` | `60000` | limit czasu pobrania manifestu i artefaktu |
-| `DANACO_UPDATE_MAX_BYTES` | `1073741824` | najwyższy dopuszczalny rozmiar artefaktu; gdy manifest podaje `size`, obowiązuje mniejsza z wartości |
-| `DANACO_UPDATE_ALLOW_INSECURE` | `false` | dopuszcza adresy `http://` |
-| `DANACO_CODE_API_URL` | brak | adres interfejsu danaco-code, z którego wyprowadzany jest adres manifestu, gdy nie ustawiono `DANACO_UPDATE_URL` |
-| `DANACO_CRYPTO_TRUSTED_KEYS` | pusta lista | zaufane klucze publiczne wydawcy |
-| `DANACO_CRYPTO_TRUSTED_KEYS_DIR` | brak | katalog zaufanych kluczy publicznych |
+| `DANACO_CODE_CLI_UPDATE_URL` | brak | pełny adres manifestu; ma pierwszeństwo przed adresem wyprowadzonym z adresu interfejsu danaco-code |
+| `DANACO_CODE_CLI_UPDATE_CHANNEL` | `stable` | kanał wydań |
+| `DANACO_CODE_CLI_UPDATE_PATH` | `/v1/updates/{channel}/manifest.json` | szablon ścieżki manifestu względem adresu interfejsu danaco-code; `{channel}` jest zastępowany kanałem |
+| `DANACO_CODE_CLI_UPDATE_KEY_ID` | brak | wymagany odcisk klucza wydawcy; manifest podpisany innym kluczem jest odrzucany |
+| `DANACO_CODE_CLI_UPDATE_TIMEOUT_MS` | `60000` | limit czasu pobrania manifestu i artefaktu |
+| `DANACO_CODE_CLI_UPDATE_MAX_BYTES` | `1073741824` | najwyższy dopuszczalny rozmiar artefaktu; gdy manifest podaje `size`, obowiązuje mniejsza z wartości |
+| `DANACO_CODE_CLI_UPDATE_ALLOW_INSECURE` | `false` | dopuszcza adresy `http://` |
+| `DANACO_CODE_CLI_CODE_API_URL` | brak | adres interfejsu danaco-code, z którego wyprowadzany jest adres manifestu, gdy nie ustawiono `DANACO_CODE_CLI_UPDATE_URL` |
+| `DANACO_CODE_CLI_CRYPTO_TRUSTED_KEYS` | pusta lista | zaufane klucze publiczne wydawcy |
+| `DANACO_CODE_CLI_CRYPTO_TRUSTED_KEYS_DIR` | brak | katalog zaufanych kluczy publicznych |
 
 Wartości liczbowe mniejsze od 1 są zastępowane wartością domyślną. Bez zaufanego klucza aktualizacja
 nie jest możliwa.
@@ -75,9 +86,9 @@ nie jest możliwa.
 Przykład konfiguracji z jawnym adresem manifestu:
 
 ```
-export DANACO_UPDATE_URL=https://wydania.example.com/danaco-code/manifest.json
-export DANACO_CRYPTO_TRUSTED_KEYS_DIR=/ścieżka/do/zaufanych-kluczy
-export DANACO_UPDATE_KEY_ID=<odcisk klucza wydawcy>
+export DANACO_CODE_CLI_UPDATE_URL=https://wydania.example.com/danaco-code/manifest.json
+export DANACO_CODE_CLI_CRYPTO_TRUSTED_KEYS_DIR=/ścieżka/do/zaufanych-kluczy
+export DANACO_CODE_CLI_UPDATE_KEY_ID=<odcisk klucza wydawcy>
 ```
 
 ## 4. Manifest wydania
@@ -101,13 +112,13 @@ Adres artefaktu może być względny wobec adresu manifestu.
 
 | Kod | Przyczyna |
 |---|---|
-| `ERR_UPDATE_NO_SOURCE` | nie ustawiono `DANACO_UPDATE_URL`, a adres interfejsu danaco-code nie jest uzupełniony |
+| `ERR_UPDATE_NO_SOURCE` | nie ustawiono `DANACO_CODE_CLI_UPDATE_URL`, a adres interfejsu danaco-code nie jest uzupełniony |
 | `ERR_UPDATE_INVALID_URL` | adres jest nieprawidłowy |
-| `ERR_UPDATE_INSECURE_SOURCE` | adres nie używa HTTPS, a `DANACO_UPDATE_ALLOW_INSECURE` ma wartość `false` |
+| `ERR_UPDATE_INSECURE_SOURCE` | adres nie używa HTTPS, a `DANACO_CODE_CLI_UPDATE_ALLOW_INSECURE` ma wartość `false` |
 | `ERR_UPDATE_FETCH_FAILED` | pobranie manifestu nie powiodło się |
 | `ERR_UPDATE_MANIFEST_INVALID` | manifest nie jest poprawnym dokumentem JSON, ma nieobsługiwany schemat, dotyczy innego produktu albo narusza regułę pola |
 | `ERR_UPDATE_NO_TRUSTED_KEY` | brak zaufanych kluczy wydawcy albo klucz podpisu nie należy do zaufanych |
-| `ERR_UPDATE_KEY_MISMATCH` | odcisk klucza w manifeście różni się od `DANACO_UPDATE_KEY_ID` |
+| `ERR_UPDATE_KEY_MISMATCH` | odcisk klucza w manifeście różni się od `DANACO_CODE_CLI_UPDATE_KEY_ID` |
 | `ERR_UPDATE_SIGNATURE_INVALID` | podpis manifestu jest nieprawidłowy |
 | `ERR_UPDATE_NO_ARTIFACT` | manifest nie zawiera artefaktu dla bieżącego celu |
 | `ERR_UPDATE_DOWNLOAD_FAILED` | pobranie artefaktu nie powiodło się |
@@ -143,7 +154,7 @@ nowsza od bieżącej.
 | `DANACO_RELEASE_DIST_DIR` | `--dist` | `dist` | katalog z artefaktami budowy |
 | `DANACO_RELEASE_OUT_DIR` | `--out` | `dist/release` | katalog wyjściowy (`manifest.json`, `RELEASE_NOTES.md`) |
 | `DANACO_RELEASE_BASE_URL` | `--base-url` | brak | bazowy adres artefaktów w manifeście |
-| `DANACO_CRYPTO_SIGN_KEY_ID` | — | brak (wymagana) | identyfikator klucza podpisu manifestu |
+| `DANACO_CODE_CLI_CRYPTO_SIGN_KEY_ID` | — | brak (wymagana) | identyfikator klucza podpisu manifestu |
 
 Publikacja wymaga czystego drzewa roboczego, commita obecnego w repozytorium zdalnym oraz braku
 wydania o tym znaczniku (`v<wersja>`).
@@ -156,8 +167,8 @@ Przykłady:
 ```
 bun scripts/release.ts bump minor
 bun run build:exe:all
-DANACO_CRYPTO_SIGN_KEY_ID=<identyfikator> bun scripts/release.ts --base-url https://wydania.example.com/danaco-code
-DANACO_CRYPTO_SIGN_KEY_ID=<identyfikator> bun scripts/release.ts --publish
+DANACO_CODE_CLI_CRYPTO_SIGN_KEY_ID=<identyfikator> bun scripts/release.ts --base-url https://wydania.example.com/danaco-code
+DANACO_CODE_CLI_CRYPTO_SIGN_KEY_ID=<identyfikator> bun scripts/release.ts --publish
 ```
 
 <!--
@@ -165,3 +176,7 @@ DANACO_CRYPTO_SIGN_KEY_ID=<identyfikator> bun scripts/release.ts --publish
 Oprogramowanie własnościowe i poufne. Wsparcie: support@danaco-group.pl
 Danaco Code 1.1.0 — koniec pliku.
 -->
+
+<!-- Copyright (c) 2026 Danaco Official | Danaco Holding Group Sp. z o.o. All rights reserved. -->
+<!-- Use is subject to license terms: see the LICENSE file or https://www.danaco-group.pl -->
+<!-- Support: support@danaco-group.pl -->
