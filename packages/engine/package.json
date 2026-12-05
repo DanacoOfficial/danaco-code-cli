@@ -1,0 +1,22 @@
+{
+  "name": "@danaco-code-cli/engine",
+  "version": "1.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Silnik Danaco Code: pętla agenta, narzędzia, sesje, uprawnienia, pamięć, tryb usługi (protokół stream-json).",
+  "license": "SEE LICENSE IN ../../LICENSE",
+  "exports": {
+    "./*": "./src/*"
+  },
+  "dependencies": {
+    "@danaco-code-cli/config": "workspace:*",
+    "@danaco-code-cli/crypto": "workspace:*",
+    "@danaco-code-cli/sdk": "workspace:*",
+    "@danaco-code-cli/shared": "workspace:*",
+    "@hyzyla/pdfium": "3.0.0",
+    "node-av-lgpl": "7.1.0",
+    "onnxruntime-node": "1.23.2",
+    "sherpa-onnx-node": "2.0.2",
+    "tesseract.js": "7.0.0"
+  }
+}

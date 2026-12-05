@@ -3,36 +3,36 @@
   "version": "1.1.0",
   "private": true,
   "type": "module",
-  "description": "Danaco Code — agentowe środowisko programistyczne.",
+  "description": "Danaco Code — agentowe środowisko programistyczne: silnik i aplikacja CLI w jednym repozytorium.",
   "author": "Danaco Official (Danaco Holding Group Sp. z o.o.)",
   "license": "SEE LICENSE IN LICENSE",
-  "main": "src/cli.ts",
+  "main": "apps/cli/src/cli.ts",
   "bin": {
-    "danaco-code": "src/cli.ts"
+    "danaco-code": "apps/cli/src/cli.ts"
   },
   "engines": {
     "bun": ">=1.4.0"
   },
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
   "scripts": {
-    "start": "bun src/cli.ts",
-    "version:print": "bun src/cli.ts --version",
+    "start": "bun apps/cli/src/cli.ts",
+    "version:print": "bun apps/cli/src/cli.ts --version",
     "typecheck": "tsc -p tsconfig.json",
     "test": "bun test",
-    "embed:resources": "bun scripts/embed-resources.ts > src/generated/embedded-resources.ts",
-    "embed:check": "bun scripts/embed-resources.ts --check",
-    "build:components": "bun scripts/build-components.ts",
-    "test:clean-machine": "bun test tests/build/clean-machine.test.ts",
-    "build:exe": "bun scripts/build-exe.ts",
-    "build:exe:all": "bun scripts/build-exe.ts --all",
-    "build:distribution": "bun scripts/build-distribution.ts",
+    "embed:resources": "bun tools/build/embed-resources.ts > packages/engine/src/generated/embedded-resources.ts",
+    "embed:check": "bun tools/build/embed-resources.ts --check",
+    "build:components": "bun tools/build/build-components.ts",
+    "test:clean-machine": "bun test tests/integration/build/clean-machine.test.ts",
+    "build:exe": "bun tools/build/build-exe.ts",
+    "build:exe:all": "bun tools/build/build-exe.ts --all",
+    "build:distribution": "bun tools/build/build-distribution.ts",
+    "env:example": "bun tools/config/env-example.ts --write",
+    "standard": "python3 -I tools/standard/check-project-standard.py --full",
+    "headers": "python3 -I tools/standard/add-headers.py",
     "format": "biome format --write ."
-  },
-  "dependencies": {
-    "@hyzyla/pdfium": "3.0.0",
-    "node-av-lgpl": "7.1.0",
-    "onnxruntime-node": "1.23.2",
-    "sherpa-onnx-node": "2.0.2",
-    "tesseract.js": "7.0.0"
   },
   "devDependencies": {
     "@types/bun": "1.4.4",

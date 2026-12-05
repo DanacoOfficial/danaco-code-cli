@@ -1,3 +1,14 @@
+<!-- Copyright (c) 2026 Danaco Official | Danaco Holding Group Sp. z o.o. All rights reserved. -->
+<!-- Use is subject to license terms: see the LICENSE file or https://www.danaco-group.pl -->
+<!-- https://github.com/DanacoOfficial | support@danaco-group.pl -->
+<!-- -->
+<!-- Module:           docs/danaco-code-gateway-contract.md -->
+<!-- Responsibility:   Documents danaco-code-gateway-contract.md. -->
+<!-- Dependencies:     none -->
+<!-- Author:           Danaco Official -->
+<!-- Version:          1.1.0, 2026-12-05 -->
+<!-- License:          see the LICENSE file or https://www.danaco-group.pl -->
+
 <!-- Danaco Agent [danaco-agent-5-0] · Danaco Code CLI by Danaco Official -->
 <!--
 Dokument:         Umowa ścieżek bramy danaco-code dla Danaco Environments i sterowania zdalnego
@@ -13,7 +24,7 @@ Licencja:         własnościowa (© Danaco Holding Group Sp. z o.o.)
 ## 1. Przeznaczenie i zakres
 
 Dokument jest umową między Code CLI a bramą danaco-code. Code CLI zna jeden adres zewnętrzny, czyli adres bazowy
-interfejsu danaco-code (`DANACO_CODE_API_URL`), i wszystkie ścieżki z tego dokumentu buduje względem tego adresu. Umowa
+interfejsu danaco-code (`DANACO_CODE_CLI_CODE_API_URL`), i wszystkie ścieżki z tego dokumentu buduje względem tego adresu. Umowa
 obejmuje cztery zarezerwowane ścieżki:
 
 | Ścieżka | Przeznaczenie |
@@ -35,7 +46,7 @@ wzorcem zachowania. Testy w katalogu `tests/cloud` sprawdzają Code CLI względe
 
 ### 2.1. Adres, uwierzytelnienie i format
 
-- Adres bazowy to `DANACO_CODE_API_URL` bez końcowego ukośnika; ścieżki zaczynają się od `/v1/code/`.
+- Adres bazowy to `DANACO_CODE_CLI_CODE_API_URL` bez końcowego ukośnika; ścieżki zaczynają się od `/v1/code/`.
 - Każde żądanie niesie nagłówek `Authorization: Bearer <token użytkownika>`. Tokenem jest klucz dostępu konta Danaco albo token dostępu z logowania urządzenia. Po odpowiedzi `401` klient odnawia token i powtarza żądanie jeden raz.
   Konto wynika z tokenu, a każdy zasób jest ograniczony do konta. Brak nagłówka albo nieznany token daje odpowiedź `401`.
 - Maszyny Danaco uwierzytelniają się tym samym nagłówkiem. Brama rozpoznaje token maszyny i dopuszcza ścieżki
@@ -148,7 +159,7 @@ wiadomość), `requires_action` (czeka na zatwierdzenie działania), `archived` 
   "title": "Naprawa testów",
   "permission_mode": "default",
   "model": "model-x",
-  "cwd": "/home/uzytkownik/projekt",
+  "cwd": "/users/uzytkownik/projekt",
   "resume_local_session_id": "9d8c8d3a-4b1a-4d0c-8a7e-5a2d7f0c3b21"
 }
 ```
@@ -283,7 +294,7 @@ Konfiguracja sesji pobierana przez program wykonawczy albo urządzenie przed uru
   "environment_id": "env-linux",
   "permission_mode": "default",
   "model": "model-x",
-  "cwd": "/home/uzytkownik/projekt",
+  "cwd": "/users/uzytkownik/projekt",
   "resume_local_session_id": "9d8c8d3a-4b1a-4d0c-8a7e-5a2d7f0c3b21",
   "environment_variables": { "NAZWA": "wartość" }
 }
@@ -411,7 +422,7 @@ kanał: brak odpytania przez 90 sekund zmienia stan kanału na `offline`, a śro
   "id": "cmd0003abcd",
   "type": "start_session",
   "session_id": "ses0004abcd",
-  "cwd": "/home/uzytkownik/projekt",
+  "cwd": "/users/uzytkownik/projekt",
   "model": "model-x",
   "permission_mode": "default",
   "resume_local_session_id": "9d8c8d3a-…"
@@ -461,3 +472,7 @@ wcześniejsze powiązanie tej sesji lokalnej z inną sesją bramy.
 Oprogramowanie własnościowe i poufne. Wsparcie: support@danaco-group.pl
 Danaco Code 1.1.0 — koniec pliku.
 -->
+
+<!-- Copyright (c) 2026 Danaco Official | Danaco Holding Group Sp. z o.o. All rights reserved. -->
+<!-- Use is subject to license terms: see the LICENSE file or https://www.danaco-group.pl -->
+<!-- Support: support@danaco-group.pl -->

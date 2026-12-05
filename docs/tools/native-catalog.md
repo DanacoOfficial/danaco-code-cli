@@ -1,3 +1,14 @@
+<!-- Copyright (c) 2026 Danaco Official | Danaco Holding Group Sp. z o.o. All rights reserved. -->
+<!-- Use is subject to license terms: see the LICENSE file or https://www.danaco-group.pl -->
+<!-- https://github.com/DanacoOfficial | support@danaco-group.pl -->
+<!-- -->
+<!-- Module:           docs/tools/native-catalog.md -->
+<!-- Responsibility:   Documents native-catalog.md. -->
+<!-- Dependencies:     none -->
+<!-- Author:           Danaco Official -->
+<!-- Version:          1.1.0, 2026-12-05 -->
+<!-- License:          see the LICENSE file or https://www.danaco-group.pl -->
+
 <!--
 Dokument:         Wykaz startowy narzędzi natywnych i definicje na żądanie w Danaco Code CLI
 Odpowiedzialność: Dokument opisuje wykaz startowy narzędzi natywnych, definicje wysyłane w żądaniu, doręczanie schematu i skilla przy pierwszym użyciu oraz widoczność pluginów i skilli narzędzi.
@@ -19,7 +30,7 @@ Dokument opisuje, jak Danaco Code CLI w repozytorium produktu podaje modelowi na
 | Katalog rdzenia natywnego | `src/tools/native/core/catalog.ts`, `definitions.ts`, `executor.ts` | `ToolCatalog.short`, `load`, zdarzenie `definition`, stan załadowania, `compacted` |
 | Narzędzia oferowane modelowi | `src/tools/bridge/tools.ts` | `offeredNativeTools(env)`: rejestr natywny bez narzędzi z `NATIVE_WITHHELD` i bez narzędzi Operatora (`operatorOnly`); `operatorCommands(tool)` |
 | Wykaz startowy i definicje dla modelu | `src/tools/bridge/catalog.ts` | `startCatalog(env)`, `withStartCatalog(system, catalog)`, `catalogSection(catalog, estimate)`, `catalogWire(tools, catalog)`, `measureStart(env, wire)` |
-| Kontener pluginów natywnych | `src/plugins/discovery.ts`, `enable.ts` | stała `BUILTIN_PLUGINS_DIRECTORY`, pochodzenie `builtin`, włączenie bez listy `DANACO_PLUGINS_ENABLED` |
+| Kontener pluginów natywnych | `src/plugins/discovery.ts`, `enable.ts` | stała `BUILTIN_PLUGINS_DIRECTORY`, pochodzenie `builtin`, włączenie bez listy `DANACO_CODE_CLI_PLUGINS_ENABLED` |
 | Skille narzędzi w katalogu skilli | `src/skills/loader.ts`, `metadata.ts`, `tool.ts`, `catalog-tools.ts` | katalog pojedynczego skilla, pole `tool` z `metadata.tool`, pominięcie w opisie narzędzia `Skill`, jeden wiersz w `ListSkills` |
 
 Code CLI nie ma własnego odroczonego ładowania schematów narzędzi: typ `ToolDefinition` w `src/sdk/types.ts` ma pola `name`, `description`, `input_schema`, `cache_control`, a pole `defer_loading` występuje wyłącznie w regule znaczników pamięci podręcznej (`src/cache/tool-markers.ts`). Mechanizmem ładowania na żądanie jest więc katalog rdzenia natywnego; Code CLI go nie powiela. Narzędzie `ToolSearch` (`src/tools/meta/tool-search.ts`) korzysta z tego samego katalogu: funkcja `deferredTools(env, loaded)` w `src/tools/bridge/catalog.ts` zwraca narzędzia wykazu startowego z opisem pełnym i schematem `ToolCatalog.load`, uzupełnionym o pola pierwowzoru `Fetch` i `SearchWeb`, więc `select:Fetch` daje ten sam schemat co zdarzenie `definition`.
@@ -119,7 +130,7 @@ Rejestr `createBuiltinRegistry` ma 148 narzędzi: 126 natywnych i 22 narzędzia 
 | Element | Zachowanie |
 |---|---|
 | Wykrywanie | `buildSources` dodaje `builtinDirs: [BUILTIN_PLUGINS_DIRECTORY]`; `discoverCandidates` podaje pluginy tego kontenera jako pierwsze, z pochodzeniem `builtin` |
-| Włączenie | `decideEnable`: pochodzenie `builtin` jest włączone bez wpisu na liście `DANACO_PLUGINS_ENABLED`, a wpis `-<plugin>` albo `!<plugin>` je wyłącza; wyłącznik grupy `PLUGINS` (`DANACO_CODE_CLI_PLUGINS=false`) wyłącza wykrywanie w całości |
+| Włączenie | `decideEnable`: pochodzenie `builtin` jest włączone bez wpisu na liście `DANACO_CODE_CLI_PLUGINS_ENABLED`, a wpis `-<plugin>` albo `!<plugin>` je wyłącza; wyłącznik grupy `PLUGINS` (`DANACO_CODE_CLI_PLUGINS=false`) wyłącza wykrywanie w całości |
 | Zestaw narzędzi sesji | `createEngine` podaje `startCatalog` nazwy załadowanych pluginów `builtin` z rejestru pluginów (`loadedBuiltinPlugins`); narzędzia natywne innych pluginów znikają z rejestru sesji (`withholdUnloaded`), z wykazu startowego i z pola `tools`, więc nie dostają też definicji ani skilla |
 | Manifest | `src/tools/native/plugins/<plugin>/.danaco-plugin/plugin.json` generowany przez `bun scripts/tools-import.ts` (`skills: "tools"`); treści nie są kopiowane |
 | `ListPlugins` | 19 pluginów z wersją i źródłem `builtin` |
@@ -156,3 +167,7 @@ Model dostaje opisy krótkie wyłącznie w wykazie startowym konfiguracji system
 Oprogramowanie własnościowe i poufne. Wsparcie: support@danaco-group.pl
 Danaco Code 1.1.0 — koniec pliku.
 -->
+
+<!-- Copyright (c) 2026 Danaco Official | Danaco Holding Group Sp. z o.o. All rights reserved. -->
+<!-- Use is subject to license terms: see the LICENSE file or https://www.danaco-group.pl -->
+<!-- Support: support@danaco-group.pl -->

@@ -1,3 +1,14 @@
+<!-- Copyright (c) 2026 Danaco Official | Danaco Holding Group Sp. z o.o. All rights reserved. -->
+<!-- Use is subject to license terms: see the LICENSE file or https://www.danaco-group.pl -->
+<!-- https://github.com/DanacoOfficial | support@danaco-group.pl -->
+<!-- -->
+<!-- Module:           docs/execution-targets.md -->
+<!-- Responsibility:   Documents execution-targets.md. -->
+<!-- Dependencies:     none -->
+<!-- Author:           Danaco Official -->
+<!-- Version:          1.1.0, 2026-12-05 -->
+<!-- License:          see the LICENSE file or https://www.danaco-group.pl -->
+
 <!--
 Dokument:         Tryby pracy i połączenia: lokalnie, SSH, Danaco Environments i sterowanie zdalne
 Odpowiedzialność: Dokument opisuje wybór celu wykonania narzędzi sesji, konfigurację celów SSH i chmury, narzędzie SessionTarget, kaskadę SSH, przygotowanie celu zdalnego, kody błędów, tryby pracy sesji, w tym pracę przez SSH na hoście użytkownika, sesję na maszynie Danaco (Danaco Environments), sesję sterowaną zdalnie z telefonu, program wykonawczy na maszynach Danaco oraz elementy do dokończenia.
@@ -28,27 +39,27 @@ uprawnień jako działania sieciowe z hostem celu.
 
 ## 2. Wybór celu zmiennymi konfiguracji
 
-Zmienne są odczytywane w grupie `DANACO_REMOTE_*`. Cel wskazuje `DANACO_REMOTE_TARGET`; wartość
-`auto` wybiera `ssh`, gdy ustawiono `DANACO_REMOTE_SSH_HOST`, `cloud`, gdy ustawiono
-`DANACO_REMOTE_CLOUD_ADDRESS`, a w przeciwnym razie `local`. Wartość nierozpoznana daje cel
+Zmienne są odczytywane w grupie `DANACO_REMOTE_*`. Cel wskazuje `DANACO_CODE_CLI_REMOTE_TARGET`; wartość
+`auto` wybiera `ssh`, gdy ustawiono `DANACO_CODE_CLI_REMOTE_SSH_HOST`, `cloud`, gdy ustawiono
+`DANACO_CODE_CLI_REMOTE_CLOUD_ADDRESS`, a w przeciwnym razie `local`. Wartość nierozpoznana daje cel
 lokalny.
 
 ### 2.1. Cel SSH
 
 | Zmienna | Wartość domyślna | Znaczenie |
 |---|---|---|
-| `DANACO_REMOTE_TARGET` | `local` | rodzaj celu: `local`, `ssh`, `cloud`, `auto` |
-| `DANACO_REMOTE_SSH_HOST` | brak (wymagany dla `ssh`) | nazwa albo adres hosta |
-| `DANACO_REMOTE_SSH_PORT` | `22` | port usługi SSH |
-| `DANACO_REMOTE_SSH_USER` | brak | konto zdalne; bez wartości obowiązuje konfiguracja klienta SSH |
-| `DANACO_REMOTE_SSH_KEY_FILE` | brak | plik klucza prywatnego |
-| `DANACO_REMOTE_SSH_KNOWN_HOSTS` | brak | plik znanych hostów |
-| `DANACO_REMOTE_SSH_AUTH_METHOD` | `key` | `key` (plik klucza) albo `agent` (agent kluczy SSH); wartość nieznana daje `key` |
-| `DANACO_REMOTE_SSH_HOST_KEY_CHECK` | `accept-new` | `accept-new`, `yes` albo `no` (opcja `StrictHostKeyChecking`); wartość nieznana daje `accept-new` |
-| `DANACO_REMOTE_SSH_REMOTE_CWD` | brak | katalog roboczy narzędzi na hoście |
-| `DANACO_REMOTE_SSH_CONNECT_TIMEOUT_S` | `15` | limit nawiązania połączenia w sekundach |
-| `DANACO_REMOTE_SSH_ALIVE_INTERVAL_S` | `30` | odstęp pakietów podtrzymania połączenia w sekundach |
-| `DANACO_REMOTE_SSH_PROGRAM` | `ssh` | nazwa programu klienta SSH |
+| `DANACO_CODE_CLI_REMOTE_TARGET` | `local` | rodzaj celu: `local`, `ssh`, `cloud`, `auto` |
+| `DANACO_CODE_CLI_REMOTE_SSH_HOST` | brak (wymagany dla `ssh`) | nazwa albo adres hosta |
+| `DANACO_CODE_CLI_REMOTE_SSH_PORT` | `22` | port usługi SSH |
+| `DANACO_CODE_CLI_REMOTE_SSH_USER` | brak | konto zdalne; bez wartości obowiązuje konfiguracja klienta SSH |
+| `DANACO_CODE_CLI_REMOTE_SSH_KEY_FILE` | brak | plik klucza prywatnego |
+| `DANACO_CODE_CLI_REMOTE_SSH_KNOWN_HOSTS` | brak | plik znanych hostów |
+| `DANACO_CODE_CLI_REMOTE_SSH_AUTH_METHOD` | `key` | `key` (plik klucza) albo `agent` (agent kluczy SSH); wartość nieznana daje `key` |
+| `DANACO_CODE_CLI_REMOTE_SSH_HOST_KEY_CHECK` | `accept-new` | `accept-new`, `yes` albo `no` (opcja `StrictHostKeyChecking`); wartość nieznana daje `accept-new` |
+| `DANACO_CODE_CLI_REMOTE_SSH_REMOTE_CWD` | brak | katalog roboczy narzędzi na hoście |
+| `DANACO_CODE_CLI_REMOTE_SSH_CONNECT_TIMEOUT_S` | `15` | limit nawiązania połączenia w sekundach |
+| `DANACO_CODE_CLI_REMOTE_SSH_ALIVE_INTERVAL_S` | `30` | odstęp pakietów podtrzymania połączenia w sekundach |
+| `DANACO_CODE_CLI_REMOTE_SSH_PROGRAM` | `ssh` | nazwa programu klienta SSH |
 
 Polityka `accept-new` przyjmuje nieznany klucz hosta przy pierwszym połączeniu i odrzuca jego
 późniejszą zmianę, `yes` wymaga wcześniejszej obecności klucza w pliku znanych hostów, a `no`
@@ -58,9 +69,9 @@ wyłącza weryfikację.
 
 | Zmienna | Wartość domyślna | Znaczenie |
 |---|---|---|
-| `DANACO_REMOTE_CLOUD_ADDRESS` | brak | adres sieciowy maszyny puli chmury; bez wartości cel chmury daje błąd `ERR_TARGET_CONFIG` |
-| `DANACO_REMOTE_CLOUD_PORT` | `0` | numer portu usługi zdalnej; wartość `0` oznacza port nieskonfigurowany |
-| `DANACO_REMOTE_CLOUD_ENVIRONMENT` | `linux` | rodzaj środowiska, na przykład `linux`, `windows`, `android`, `studio` |
+| `DANACO_CODE_CLI_REMOTE_CLOUD_ADDRESS` | brak | adres sieciowy maszyny puli chmury; bez wartości cel chmury daje błąd `ERR_TARGET_CONFIG` |
+| `DANACO_CODE_CLI_REMOTE_CLOUD_PORT` | `0` | numer portu usługi zdalnej; wartość `0` oznacza port nieskonfigurowany |
+| `DANACO_CODE_CLI_REMOTE_CLOUD_ENVIRONMENT` | `linux` | rodzaj środowiska, na przykład `linux`, `windows`, `android`, `studio` |
 
 Warstwa wykonania nie ma transportu dla celu chmury: narzędzia sesji kończą pracę na tym celu błędem
 `ERR_TRANSPORT_TARGET_UNAVAILABLE`, a izolacja zdalna agentów odrzuca ten cel.
@@ -68,10 +79,10 @@ Warstwa wykonania nie ma transportu dla celu chmury: narzędzia sesji kończą p
 Przykład:
 
 ```
-export DANACO_REMOTE_TARGET=ssh
-export DANACO_REMOTE_SSH_HOST=serwer.example.com
-export DANACO_REMOTE_SSH_USER=deploy
-export DANACO_REMOTE_SSH_KEY_FILE=~/.ssh/id_ed25519
+export DANACO_CODE_CLI_REMOTE_TARGET=ssh
+export DANACO_CODE_CLI_REMOTE_SSH_HOST=serwer.example.com
+export DANACO_CODE_CLI_REMOTE_SSH_USER=deploy
+export DANACO_CODE_CLI_REMOTE_SSH_KEY_FILE=~/.ssh/id_ed25519
 danaco-code
 ```
 
@@ -121,12 +132,12 @@ Raport obejmuje też listę brakujących programów zdalnych.
 
 | Zmienna | Wartość domyślna | Znaczenie |
 |---|---|---|
-| `DANACO_REMOTE_PROVISION_ENABLE` | `false` | włącza dostarczanie programu na świeży host |
-| `DANACO_REMOTE_PROVISION_INSTALL_DIR` | `.danaco-code/bin` | katalog instalacji na hoście docelowym |
-| `DANACO_REMOTE_PROVISION_BINARY_NAME` | `danaco-code` | nazwa pliku programu na hoście docelowym |
-| `DANACO_REMOTE_PROVISION_DECODE_COMMAND` | `base64 -d` | polecenie dekodujące strumień Base64 po stronie hosta |
-| `DANACO_REMOTE_PROVISION_SOURCE_PATH` | brak | lokalny plik programu do dostarczenia |
-| `DANACO_REMOTE_PROVISION_PROGRAMS` | pusta lista | nazwy programów zdalnych, których obecność jest sprawdzana |
+| `DANACO_CODE_CLI_REMOTE_PROVISION_ENABLE` | `false` | włącza dostarczanie programu na świeży host |
+| `DANACO_CODE_CLI_REMOTE_PROVISION_INSTALL_DIR` | `.danaco-code/bin` | katalog instalacji na hoście docelowym |
+| `DANACO_CODE_CLI_REMOTE_PROVISION_BINARY_NAME` | `danaco-code` | nazwa pliku programu na hoście docelowym |
+| `DANACO_CODE_CLI_REMOTE_PROVISION_DECODE_COMMAND` | `base64 -d` | polecenie dekodujące strumień Base64 po stronie hosta |
+| `DANACO_CODE_CLI_REMOTE_PROVISION_SOURCE_PATH` | brak | lokalny plik programu do dostarczenia |
+| `DANACO_CODE_CLI_REMOTE_PROVISION_PROGRAMS` | pusta lista | nazwy programów zdalnych, których obecność jest sprawdzana |
 
 ## 6. Kody błędów
 
@@ -138,12 +149,12 @@ Raport obejmuje też listę brakujących programów zdalnych.
 | `ERR_CLOUD_PROTOCOL` | odpowiedź bramy nie zgadza się z umową |
 | `ERR_API_URL_MISSING` | adres interfejsu danaco-code nie jest uzupełniony albo nie jest adresem `http` ani `https` |
 | `ERR_CLOUD_ENVIRONMENT` | nieznane środowisko, brak środowisk w koncie albo brak sposobu wyboru bez terminala |
-| `ERR_TARGET_CONFIG` | cel SSH bez hosta w `DANACO_REMOTE_SSH_HOST` albo cel chmury bez adresu w `DANACO_REMOTE_CLOUD_ADDRESS` |
+| `ERR_TARGET_CONFIG` | cel SSH bez hosta w `DANACO_CODE_CLI_REMOTE_SSH_HOST` albo cel chmury bez adresu w `DANACO_CODE_CLI_REMOTE_CLOUD_ADDRESS` |
 | `ERR_TRANSPORT_TARGET_UNAVAILABLE` | cel wykonania jest niedostępny |
 | `ERR_TRANSPORT_EMPTY_ARGV` | polecenie do uruchomienia jest puste |
 | `ERR_TRANSPORT_FS_READ`, `_WRITE`, `_STAT`, `_LIST`, `_REMOVE`, `_MKDIR`, `_REALPATH` | operacja plikowa na celu zdalnym nie powiodła się |
-| `ERR_PROVISION_DISABLED` | Code CLI nie jest obecny na celu, a `DANACO_REMOTE_PROVISION_ENABLE` ma wartość `false` |
-| `ERR_PROVISION_NO_SOURCE` | brak `DANACO_REMOTE_PROVISION_SOURCE_PATH` |
+| `ERR_PROVISION_DISABLED` | Code CLI nie jest obecny na celu, a `DANACO_CODE_CLI_REMOTE_PROVISION_ENABLE` ma wartość `false` |
+| `ERR_PROVISION_NO_SOURCE` | brak `DANACO_CODE_CLI_REMOTE_PROVISION_SOURCE_PATH` |
 | `ERR_PROVISION_TRANSFER` | przesłanie programu nie powiodło się |
 | `ERR_PROVISION_CHMOD` | nadanie praw wykonywania nie powiodło się |
 | `ERR_PROVISION_VERIFY` | dostarczony program nie przeszedł weryfikacji wersji |
@@ -180,8 +191,8 @@ Code CLI zna dwa sposoby użycia hosta SSH. Są niezależne i można wybrać tyl
 | Dla kogo | lekki dostęp do kilku hostów z sesji lokalnej, bez instalacji | praca nad kodem, który leży na hoście, z pełnym zestawem narzędzi na hoście |
 
 Cel `ssh` narzędzi pozostaje bez zmian. Tryb pracy przez SSH nie czyta zmiennych `DANACO_REMOTE_SSH_*` poza
-`DANACO_REMOTE_SSH_PROGRAM`, która wskazuje program ssh użytkownika. Code CLI na hoście dostaje
-`DANACO_REMOTE_TARGET=local`, więc jego narzędzia nigdy nie kierują pracy dalej.
+`DANACO_CODE_CLI_REMOTE_SSH_PROGRAM`, która wskazuje program ssh użytkownika. Code CLI na hoście dostaje
+`DANACO_CODE_CLI_REMOTE_TARGET=local`, więc jego narzędzia nigdy nie kierują pracy dalej.
 
 ### 8.2. Wybór hosta
 
@@ -199,14 +210,14 @@ wykonuje jednorazowy wydruk na hoście, a kod wyjścia hosta jest kodem wyjścia
 Użytkownik może wskazać tylko hosty, do których jego program ssh potrafi się połączyć bez pytań: z kluczem z agenta
 kluczy albo z pliku wskazanego w `~/.ssh/config`. Code CLI używa systemowego programu ssh użytkownika, więc działają
 jego klucze, agent kluczy, wpisy `ProxyJump`, `ProxyCommand` i `Include` oraz jego plik `known_hosts`. Program ssh musi
-być w wersji OpenSSH 7.6 lub nowszej. Zmienna `DANACO_REMOTE_SSH_PROGRAM` wskazuje inny program ssh.
+być w wersji OpenSSH 7.6 lub nowszej. Zmienna `DANACO_CODE_CLI_REMOTE_SSH_PROGRAM` wskazuje inny program ssh.
 
 #### Pole `execution` i wykaz hostów w protokole usługi
 
 Aplikacja okienkowa wybiera tryb w żądaniu sterującym `initialize`, dodając pole `execution`:
 
 ```json
-{"type":"control_request","request_id":"1","request":{"subtype":"initialize","execution":{"mode":"ssh","host":"serwer1","directory":"/home/jan/projekt"}}}
+{"type":"control_request","request_id":"1","request":{"subtype":"initialize","execution":{"mode":"ssh","host":"serwer1","directory":"/users/jan/projekt"}}}
 ```
 
 Pole `mode` ma wartość `local` albo `ssh`. Dla `ssh` pole `host` jest wymagane, a pole `directory` jest opcjonalne.
@@ -248,7 +259,7 @@ sesja w toku na starszej wersji nie jest przerywana.
 |---|---|
 | plik na hoście podaje tę samą wersję | nic nie jest instalowane |
 | plik jest nieobecny albo podaje inną wersję, a cel hosta jest taki sam jak cel tego urządzenia | Code CLI kopiuje własny plik wykonywalny przez kanał SSH |
-| plik jest nieobecny albo podaje inną wersję, a cel hosta jest inny | Code CLI pobiera plik dla celu hosta z punktu dystrybucji przez interfejs `danaco-code`, którego adres wskazuje `DANACO_CODE_API_URL`, i przesyła go na host |
+| plik jest nieobecny albo podaje inną wersję, a cel hosta jest inny | Code CLI pobiera plik dla celu hosta z punktu dystrybucji przez interfejs `danaco-code`, którego adres wskazuje `DANACO_CODE_CLI_CODE_API_URL`, i przesyła go na host |
 
 Plik trafia najpierw do pliku tymczasowego obok celu. Code CLI sprawdza jego rozmiar i sumę SHA-256 (dla pliku pobranego
 także sumę z podpisanego wykazu), a dopiero potem zastępuje plik docelowy jedną operacją zmiany nazwy i nadaje mu prawa
@@ -264,9 +275,9 @@ poleceniem `chmod 755` i ponownego uruchomienia sesji.
 ### 8.5. Poświadczenie konta Danaco
 
 Klucz dostępu konta Danaco jest rozstrzygany na tym urządzeniu z dowolnego źródła, które Code CLI zna (zmienna
-`DANACO_ACCESS_KEY`, plik, magazyn kluczy). Trafia na host wyłącznie jako zmienna środowiska procesu Code CLI na hoście:
+`DANACO_CODE_CLI_ACCESS_KEY`, plik, magazyn kluczy). Trafia na host wyłącznie jako zmienna środowiska procesu Code CLI na hoście:
 jest przesyłany jako pierwszy wiersz standardowego wejścia procesu i odczytywany przez powłokę, a nie występuje w
-wierszu poleceń, w liście procesów ani w żadnym pliku na hoście. Adres interfejsu `DANACO_CODE_API_URL` jest przekazywany
+wierszu poleceń, w liście procesów ani w żadnym pliku na hoście. Adres interfejsu `DANACO_CODE_CLI_CODE_API_URL` jest przekazywany
 zmienną jawną, gdy jest ustawiony na tym urządzeniu. Gdy klucza nie ma, sesja na hoście startuje bez konta.
 
 ### 8.6. Ponowne połączenie
@@ -294,7 +305,7 @@ była zapisywana na hoście, czyli aby nie użyto flagi `--no-session-persistenc
 | `ERR_SSH_HOST_KEY_UNTRUSTED` | klucza hosta nie ma w `known_hosts` albo różni się od zapisanego | połączyć się raz poleceniem `ssh <host>` w terminalu, sprawdzić odcisk klucza i go potwierdzić |
 | `ERR_SSH_HOST_UNSUPPORTED` | system albo architektura hosta nie są obsługiwane | użyć hosta z systemem Linux albo macOS na architekturze x64 albo arm64 |
 | `ERR_SSH_CLIENT_OLD` | program ssh na tym urządzeniu jest starszy niż OpenSSH 7.6 | zaktualizować program ssh |
-| `ERR_SSH_CLIENT_MISSING` | na tym urządzeniu nie ma programu ssh | zainstalować klienta OpenSSH albo ustawić `DANACO_REMOTE_SSH_PROGRAM` |
+| `ERR_SSH_CLIENT_MISSING` | na tym urządzeniu nie ma programu ssh | zainstalować klienta OpenSSH albo ustawić `DANACO_CODE_CLI_REMOTE_SSH_PROGRAM` |
 | `ERR_SSH_UNREACHABLE` | połączenie nie powiodło się: odmowa połączenia, przekroczenie czasu albo inna przyczyna sieciowa | sprawdzić port i to, że serwer SSH działa |
 | `ERR_SSH_INSTALL_PENDING` | pobranie pliku dla celu hosta jest do dokończenia | zainstalować Code CLI ręcznie według komunikatu |
 | `ERR_SSH_INSTALL_FAILED` | przesłanie, weryfikacja albo uruchomienie pliku na hoście nie powiodło się | sprawdzić miejsce na dysku hosta i prawa do katalogu domowego |
@@ -318,7 +329,7 @@ działania. Maszyny Danaco mają cztery rodzaje: Linux, Windows, Android i Desig
 sesji wraca do stanu początkowego, więc kolejna sesja nie widzi plików ani procesów poprzedniej.
 
 Użytkownik nigdy nie wpisuje adresów. Code CLI zna jeden adres, czyli adres interfejsu danaco-code
-(`DANACO_CODE_API_URL`, wartość produktu), i wszystko inne pobiera spod niego: listę środowisk konta, sesje,
+(`DANACO_CODE_CLI_CODE_API_URL`, wartość produktu), i wszystko inne pobiera spod niego: listę środowisk konta, sesje,
 kanały urządzeń i programy wykonawcze maszyn. Klient nie zna adresu żadnej maszyny. Każde żądanie niesie token
 użytkownika w nagłówku `Authorization: Bearer`; tokenem jest klucz dostępu konta Danaco zapisany poleceniem
 `danaco-code access-key set` albo token dostępu z logowania urządzenia, który Code CLI odnawia przed wygaśnięciem.
@@ -419,7 +430,7 @@ maszyna wraca do stanu początkowego poza Code CLI.
 | `--environment <identyfikator>` | środowisko, dla którego program pobiera sesje; bez opcji brama wybiera środowisko maszyny |
 | `--name <nazwa>` | nazwa programu w bramie; domyślnie nazwa komputera |
 | `--max-sessions <liczba>` | liczba sesji prowadzonych równolegle; domyślnie jedna |
-| `--work-dir <katalog>` | katalog robocznych katalogów sesji; domyślnie `DANACO_RUNNER_WORKDIR`, a bez niej podkatalog `runner` katalogu danych produktu |
+| `--work-dir <katalog>` | katalog robocznych katalogów sesji; domyślnie `DANACO_CODE_CLI_RUNNER_WORKDIR`, a bez niej podkatalog `runner` katalogu danych produktu |
 
 Kody wyjścia: `0` po zakończeniu pracy, `1` po błędzie uwierzytelnienia albo błędzie bramy, `69`, gdy usługa jest
 niedostępna („do dokończenia”).
@@ -449,3 +460,7 @@ Kształt żądań i odpowiedzi bramy opisuje dokument umowy bramy danaco-code (`
 Oprogramowanie własnościowe i poufne. Wsparcie: support@danaco-group.pl
 Danaco Code 1.1.0 — koniec pliku.
 -->
+
+<!-- Copyright (c) 2026 Danaco Official | Danaco Holding Group Sp. z o.o. All rights reserved. -->
+<!-- Use is subject to license terms: see the LICENSE file or https://www.danaco-group.pl -->
+<!-- Support: support@danaco-group.pl -->

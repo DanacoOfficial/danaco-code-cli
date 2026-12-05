@@ -1,3 +1,14 @@
+<!-- Copyright (c) 2026 Danaco Official | Danaco Holding Group Sp. z o.o. All rights reserved. -->
+<!-- Use is subject to license terms: see the LICENSE file or https://www.danaco-group.pl -->
+<!-- https://github.com/DanacoOfficial | support@danaco-group.pl -->
+<!-- -->
+<!-- Module:           docs/tools/native-permissions.md -->
+<!-- Responsibility:   Documents native-permissions.md. -->
+<!-- Dependencies:     none -->
+<!-- Author:           Danaco Official -->
+<!-- Version:          1.1.0, 2026-12-05 -->
+<!-- License:          see the LICENSE file or https://www.danaco-group.pl -->
+
 <!--
 Dokument:         Uprawnienia, hooki i strażnice narzędzi natywnych w Danaco Code CLI
 Odpowiedzialność: Dokument opisuje połączenie narzędzi natywnych z sektorem uprawnień, hookami i strażnicą ścieżek oraz etapy oceny wywołania.
@@ -34,7 +45,7 @@ Funkcja `nativeRefusal` działa na każdym etapie, także gdy host odpowiada `al
 
 | Warunek | Powód |
 |---|---|
-| wejście prośby ma `outside_scope: true` (zapis poza `DANACO_TOOLS_FILES_WRITE_SCOPE`) | `the write lies outside the write roots of the operator` |
+| wejście prośby ma `outside_scope: true` (zapis poza `DANACO_CODE_CLI_TOOLS_FILES_WRITE_SCOPE`) | `the write lies outside the write roots of the operator` |
 | zmienna `DANACO_WRITE_SCOPE` (lista JSON albo ścieżki rozdzielone dwukropkiem) i prośba zapisu z polem `paths` poza zakresem i poza katalogiem sesji | `the write lies outside the write scope of the agent` |
 
 ## 3. Stan oczekiwania na zgodę
@@ -82,7 +93,7 @@ Wywołanie modelu przechodzi przez `native.submit` bez opcji, więc pola wejści
 | polecenie `shells` (`Work`) | `sessions` |
 | polecenie `wait_any`; parametry `wait_s`, `wait_for`, `until`, `save_to` (`Work`); `wait_s` (`Monitor`, `AgentResult`, `Vm*`); `background`, `run_in_background`, `save_to` (`Bash`, `PowerShell`); `save_to` (`Read`, `SearchFile`, `SearchContent`) | usunięte |
 
-Reguła uprawnień zapisana pod nazwą `Jobs` obowiązuje narzędzie `Work` (wpis `Jobs=Work` w `DANACO_PERMISSION_TOOL_ALIASES`). Mapa pól ścieżek `DANACO_PERMISSION_TOOL_PATHS` obejmuje dodatkowo pole `paths` narzędzi `Write`, `Edit`, `NotebookEdit` (postać prośby zadania w tle) oraz narzędzia `Delete`, `PowerShell`, `MediaRead`, `GitStage`, `GitCheckpoint`, `GitReview`.
+Reguła uprawnień zapisana pod nazwą `Jobs` obowiązuje narzędzie `Work` (wpis `Jobs=Work` w `DANACO_CODE_CLI_PERMISSION_TOOL_ALIASES`). Mapa pól ścieżek `DANACO_CODE_CLI_PERMISSION_TOOL_PATHS` obejmuje dodatkowo pole `paths` narzędzi `Write`, `Edit`, `NotebookEdit` (postać prośby zadania w tle) oraz narzędzia `Delete`, `PowerShell`, `MediaRead`, `GitStage`, `GitCheckpoint`, `GitReview`.
 
 ## 8. Ograniczenia
 
@@ -105,3 +116,7 @@ Reguła uprawnień zapisana pod nazwą `Jobs` obowiązuje narzędzie `Work` (wpi
 Oprogramowanie własnościowe i poufne. Wsparcie: support@danaco-group.pl
 Danaco Code 1.1.0 — koniec pliku.
 -->
+
+<!-- Copyright (c) 2026 Danaco Official | Danaco Holding Group Sp. z o.o. All rights reserved. -->
+<!-- Use is subject to license terms: see the LICENSE file or https://www.danaco-group.pl -->
+<!-- Support: support@danaco-group.pl -->

@@ -1,3 +1,14 @@
+<!-- Copyright (c) 2026 Danaco Official | Danaco Holding Group Sp. z o.o. All rights reserved. -->
+<!-- Use is subject to license terms: see the LICENSE file or https://www.danaco-group.pl -->
+<!-- https://github.com/DanacoOfficial | support@danaco-group.pl -->
+<!-- -->
+<!-- Module:           docs/api-address.md -->
+<!-- Responsibility:   Documents api-address.md. -->
+<!-- Dependencies:     none -->
+<!-- Author:           Danaco Official -->
+<!-- Version:          1.1.0, 2026-12-05 -->
+<!-- License:          see the LICENSE file or https://www.danaco-group.pl -->
+
 <!--
 Dokument:         Adres interfejsu danaco-code
 Odpowiedzialność: Dokument opisuje jedyny adres zewnętrzny produktu, ścieżki usług wyprowadzane z niego według umowy interfejsu, nadpisanie dla administratora i testów oraz stan „do dokończenia”.
@@ -13,7 +24,7 @@ Code CLI działa na maszynie użytkownika w dowolnym kraju i nie zależy od żad
 
 ## 1. Wartość produktu i nadpisanie
 
-Adres jest wartością produktu zapisaną w stałej `PRODUCT_API_URL` w pliku `src/api/endpoint.ts`. Zmienna środowiska `DANACO_CODE_API_URL` nadpisuje tę wartość wyłącznie dla administratora i testów. Adres musi używać protokołu `https` albo `http`; końcowe ukośniki są pomijane. Konfiguracja i stan użytkownika nie zawierają adresu.
+Adres jest wartością produktu zapisaną w stałej `PRODUCT_API_URL` w pliku `src/api/endpoint.ts`. Zmienna środowiska `DANACO_CODE_CLI_CODE_API_URL` nadpisuje tę wartość wyłącznie dla administratora i testów. Adres musi używać protokołu `https` albo `http`; końcowe ukośniki są pomijane. Konfiguracja i stan użytkownika nie zawierają adresu.
 
 ## 2. Ścieżki usług
 
@@ -33,13 +44,13 @@ Wszystkie ścieżki powstają z adresu bazowego według umowy interfejsu. Każde
 | przekazywanie plików | `POST /v1/code/files/transfers`, `PUT /v1/code/files/transfers/<id>/input/<ścieżka>`, `GET /v1/code/files/transfers/<id>/results`, `GET /v1/code/files/transfers/<id>/results/<ścieżka>`, `DELETE /v1/code/files/transfers/<id>` |
 | manifest komponentów | `GET /v1/code/components/manifest?target=<system-architektura>&version=<wersja>` |
 | paczki komponentów | `GET /v1/code/components/packages/<id>` |
-| manifest aktualizacji Code CLI | `GET /v1/updates/<kanał>/manifest.json` (szablon `DANACO_UPDATE_PATH`) |
+| manifest aktualizacji Code CLI | `GET /v1/updates/<kanał>/manifest.json` (szablon `DANACO_CODE_CLI_UPDATE_PATH`) |
 
 Ścieżki `/v1/code/environments`, `/v1/code/sessions`, `/v1/code/runners`, `/v1/code/channels` i `/v1/code/marketplace` są zarezerwowane na kolejne etapy. Code CLI zna tylko ich stałe w pliku `src/api/endpoint.ts` i nie wykonuje pod nimi żadnych żądań.
 
 ## 3. Stan „do dokończenia”
 
-Dopóki stała `PRODUCT_API_URL` jest pusta, a zmienna `DANACO_CODE_API_URL` nie jest ustawiona, Code CLI zgłasza komunikat „brak adresu interfejsu danaco-code (do dokończenia)”:
+Dopóki stała `PRODUCT_API_URL` jest pusta, a zmienna `DANACO_CODE_CLI_CODE_API_URL` nie jest ustawiona, Code CLI zgłasza komunikat „brak adresu interfejsu danaco-code (do dokończenia)”:
 
 - polecenie `danaco-code login`, `setup-token` i sesja z żądaniem modelu kończą się tym komunikatem,
 - wbudowane połączenie z programami Danaco przez MCP jest oznaczone jako nieudane z tym komunikatem, a sesja startuje bez programów Danaco,
@@ -62,3 +73,7 @@ Test `tests/ci/host-literals.test.ts` odrzuca w katalogach `src`, `docs` i `scri
 Oprogramowanie własnościowe i poufne. Wsparcie: support@danaco-group.pl
 Danaco Code 1.1.0 — koniec pliku.
 -->
+
+<!-- Copyright (c) 2026 Danaco Official | Danaco Holding Group Sp. z o.o. All rights reserved. -->
+<!-- Use is subject to license terms: see the LICENSE file or https://www.danaco-group.pl -->
+<!-- Support: support@danaco-group.pl -->

@@ -1,3 +1,14 @@
+<!-- Copyright (c) 2026 Danaco Official | Danaco Holding Group Sp. z o.o. All rights reserved. -->
+<!-- Use is subject to license terms: see the LICENSE file or https://www.danaco-group.pl -->
+<!-- https://github.com/DanacoOfficial | support@danaco-group.pl -->
+<!-- -->
+<!-- Module:           docs/session/README.md -->
+<!-- Responsibility:   Documents README.md. -->
+<!-- Dependencies:     none -->
+<!-- Author:           Danaco Official -->
+<!-- Version:          1.1.0, 2026-12-05 -->
+<!-- License:          see the LICENSE file or https://www.danaco-group.pl -->
+
 <!--
 Dokument:         Sesja Code CLI (src/session) — transkrypt, wznowienie i polecenia sesji
 Odpowiedzialność: Dokument opisuje moduł sesji Code CLI: zapis transkryptu, wznowienie sesji, katalog sesji oraz polecenia sesji.
@@ -12,7 +23,7 @@ Licencja:         własnościowa (© Danaco Holding Group Sp. z o.o.)
 Podsystem sesji zapisuje rozmowę w katalogu sesji, wznawia ją, rozwidla, czyści i przewija w trybie
 terminala, wydruku i usługi. Jedynym zapisem rozmowy jest transkrypt `transcript.jsonl` dopisywany
 wpisami z łańcuchem `uuid`/`parentUuid`; tożsamość sesji i historię tur prowadzi jądro sesji na
-dzienniku `events.jsonl`. `$ROOT` oznacza wartość `DANACO_ENGINE_SESSIONS_ROOT` albo podkatalog
+dzienniku `events.jsonl`. `$ROOT` oznacza wartość `DANACO_CODE_CLI_ENGINE_SESSIONS_ROOT` albo podkatalog
 `sessions` katalogu danych produktu właściwego dla systemu operacyjnego (`$XDG_DATA_HOME/danaco-code`
 albo `$HOME/.local/share/danaco-code` w Linuksie, `~/Library/Application Support/danaco-code` w macOS,
 `%APPDATA%\danaco-code` w Windows). Gdy istnieje wyłącznie katalog `$HOME/.danaco/sessions` z
@@ -44,7 +55,7 @@ wcześniejszego układu, pozostaje używany.
 
 | Ścieżka | Tryb | Format | Rola |
 |---|---|---|---|
-| `$ROOT/<id>` | 0700 | katalog albo dowiązanie do `DANACO_ENGINE_SESSION_DIR` | katalog sesji |
+| `$ROOT/<id>` | 0700 | katalog albo dowiązanie do `DANACO_CODE_CLI_ENGINE_SESSION_DIR` | katalog sesji |
 | `$ROOT/<id>/transcript.jsonl` | 0600 | JSONL, UTF-8, separator `\n` | transkrypt |
 | `$ROOT/<id>/events.jsonl` | 0600 | JSONL, obiekt `EnvelopedEvent` w wierszu | dziennik jądra sesji i zużycia |
 | `$ROOT/<id>/history.json` | 0600 | JSON, wersja 1 albo 2 | zapis sprzed transkryptu JSONL, czytany wyłącznie przy migracji |
@@ -59,16 +70,16 @@ zdarzenie nie skleiło się z jego resztą.
 
 | Nazwa | Typ | Domyślnie | Skutek |
 |---|---|---|---|
-| `DANACO_ENGINE_TRANSCRIPT_FILE` | string | `transcript.jsonl` | nazwa transkryptu; wartość bez `.jsonl` albo ze znakiem `/` daje wartość domyślną |
-| `DANACO_ENGINE_SESSIONS_ROOT` | string | `<katalog danych produktu>/sessions` | katalog `$ROOT` |
-| `DANACO_MACHINE_ID` | string, 8–128 znaków `A-Za-z0-9._-` | plik `machine-id` w katalogu danych produktu, tworzony przy pierwszym użyciu | identyfikator komputera zapisywany w blokadzie sesji |
-| `DANACO_ENGINE_SESSION_DIR` | string | brak | katalog danych nowej sesji; `$ROOT/<id>` jest dowiązaniem; pomijany przy wznowieniu, rozwidleniu i `/clear` |
-| `DANACO_ENGINE_RESUME_PROMPT` | string | `Continue from where you left off.` | treść kontynuacji przerwanej tury |
-| `DANACO_ENGINE_RESUME_INTERRUPTED_TURN` | boolean | `false` | `true`: tura kontynuacji rusza od razu po wznowieniu, jak flaga `--reply-on-resume` |
-| `DANACO_ENGINE_RESUME_INTERRUPTED_TURN_MAX_AGE_MS` | string | `0` | `0` bez limitu; liczba dodatnia: limit wieku ogona w ms; wartość ujemna albo nieliczbowa: 3 600 000 |
-| `DANACO_ENGINE_REWIND_REQUEST_MAX_AGE_MS` | number | `1800000` | żądanie `rewind_conversation` starsze niż limit dostaje `reason: "expired"`; `0` wyłącza limit |
-| `DANACO_SNAPSHOT_EVERY_N_TURNS` | number | `10` | co tyle tur obraz jądra sesji; `0` wyłącza obrazy okresowe |
-| `DANACO_SNAPSHOT_INCREMENTAL` | boolean | `true` | obraz bez zmian magazynów od poprzedniego nie jest zapisywany |
+| `DANACO_CODE_CLI_ENGINE_TRANSCRIPT_FILE` | string | `transcript.jsonl` | nazwa transkryptu; wartość bez `.jsonl` albo ze znakiem `/` daje wartość domyślną |
+| `DANACO_CODE_CLI_ENGINE_SESSIONS_ROOT` | string | `<katalog danych produktu>/sessions` | katalog `$ROOT` |
+| `DANACO_CODE_CLI_MACHINE_ID` | string, 8–128 znaków `A-Za-z0-9._-` | plik `machine-id` w katalogu danych produktu, tworzony przy pierwszym użyciu | identyfikator komputera zapisywany w blokadzie sesji |
+| `DANACO_CODE_CLI_ENGINE_SESSION_DIR` | string | brak | katalog danych nowej sesji; `$ROOT/<id>` jest dowiązaniem; pomijany przy wznowieniu, rozwidleniu i `/clear` |
+| `DANACO_CODE_CLI_ENGINE_RESUME_PROMPT` | string | `Continue from where you left off.` | treść kontynuacji przerwanej tury |
+| `DANACO_CODE_CLI_ENGINE_RESUME_INTERRUPTED_TURN` | boolean | `false` | `true`: tura kontynuacji rusza od razu po wznowieniu, jak flaga `--reply-on-resume` |
+| `DANACO_CODE_CLI_ENGINE_RESUME_INTERRUPTED_TURN_MAX_AGE_MS` | string | `0` | `0` bez limitu; liczba dodatnia: limit wieku ogona w ms; wartość ujemna albo nieliczbowa: 3 600 000 |
+| `DANACO_CODE_CLI_ENGINE_REWIND_REQUEST_MAX_AGE_MS` | number | `1800000` | żądanie `rewind_conversation` starsze niż limit dostaje `reason: "expired"`; `0` wyłącza limit |
+| `DANACO_CODE_CLI_SNAPSHOT_EVERY_N_TURNS` | number | `10` | co tyle tur obraz jądra sesji; `0` wyłącza obrazy okresowe |
+| `DANACO_CODE_CLI_SNAPSHOT_INCREMENTAL` | boolean | `true` | obraz bez zmian magazynów od poprzedniego nie jest zapisywany |
 
 ## Flagi
 
@@ -102,7 +113,7 @@ zdarzenie nie skleiło się z jego resztą.
 
 Wpisy rozmowy mają pola `uuid`, `parentUuid`, `sessionId` (zawsze sesja pliku), `timestamp`, `cwd`,
 `version`, `isSidechain: false`, `userType: "external"`, `entrypoint` (`terminal`, `print`,
-`service`), `sessionKind` (`DANACO_SESSION_KIND`, domyślnie `interactive`) i `gitBranch` (jak
+`service`), `sessionKind` (`DANACO_CODE_CLI_SESSION_KIND`, domyślnie `interactive`) i `gitBranch` (jak
 `git rev-parse --abbrev-ref HEAD`, `HEAD` przy odłączonym wskaźniku, brak poza repozytorium). Wpisy
 `user` jednej tury mają wspólne `promptId`. Kopia przy rozwidleniu ma pole `forkedFrom: {sessionId,
 messageUuid}` ze źródłem.
@@ -171,19 +182,19 @@ Wywołanie bez wyniku dostaje wynik zastępczy `is_error: true`: przy zgodzie be
 wygasłej zgodzie (wpis `permission-request` przechodzi w `withdrawn`, usługa wysyła po wierszu `init`
 `control_cancel_request`), w kopii rozwidlonej przy wywołaniu z wpisu skopiowanego (`forkedFrom`)
 tekst `[Tool call result not in this copy: …]`, w pozostałych przypadkach `[Tool call interrupted: …]`.
-Przerwana tura nieaktualna według `DANACO_ENGINE_RESUME_INTERRUPTED_TURN_MAX_AGE_MS` nie jest
+Przerwana tura nieaktualna według `DANACO_CODE_CLI_ENGINE_RESUME_INTERRUPTED_TURN_MAX_AGE_MS` nie jest
 kontynuowana. Każde wznowienie zapisuje `system`/`session_resumed` z `interruption`, `tail`, `stale`,
 `ageMinutes`, `continued`.
 
-Kontynuacja (`DANACO_ENGINE_RESUME_PROMPT` dla `interrupted_turn`, sama niezakończona wiadomość dla
+Kontynuacja (`DANACO_CODE_CLI_ENGINE_RESUME_PROMPT` dla `interrupted_turn`, sama niezakończona wiadomość dla
 `interrupted_prompt`) rusza od razu po wznowieniu wyłącznie przy `--reply-on-resume` albo
-`DANACO_ENGINE_RESUME_INTERRUPTED_TURN=true`: w terminalu po banerze, w usłudze po wierszu `init`.
+`DANACO_CODE_CLI_ENGINE_RESUME_INTERRUPTED_TURN=true`: w terminalu po banerze, w usłudze po wierszu `init`.
 Bez nich model nie działa bez polecenia: treść kontynuacji dołącza do pierwszej tury, którą zaczyna
 wiadomość Operatora (także w trybie wydruku) albo zdarzenie zadania w tle, a tura zachowuje numer.
 
 ## Model i tryb uprawnień przy wznowieniu
 
-Model: flaga `--model`, zmienna `DANACO_ENGINE_MODEL`, ostatni wpis `model`, wartość domyślna klucza
+Model: flaga `--model`, zmienna `DANACO_CODE_CLI_ENGINE_MODEL`, ostatni wpis `model`, wartość domyślna klucza
 `MODEL`. Tryb `plan` wraca bez flagi `--permission-mode`, gdy ostatni `permission-mode` ma `plan`, a
 sesja nie jest rozwidleniem; zgody poprzedniego procesu nie są przywracane.
 
@@ -225,7 +236,7 @@ session is closed.` bez otwarcia nowej sesji narzędzi.
 ## Sesje agentów
 
 Proces Code CLI agenta startuje z `--session-id <UUID>` albo `--resume <cliSession>`; wpis
-`session_start` ma `sessionKind` z `DANACO_SESSION_KIND` i `parentSessionId` z
+`session_start` ma `sessionKind` z `DANACO_CODE_CLI_SESSION_KIND` i `parentSessionId` z
 `DANACO_PARENT_SESSION`. Sesja otwarta w innym żywym procesie daje `Error: Session <id> is open in
 process <pid>.` (kod 1), a ponowne uruchomienie procesu roboczego zwraca
 `resume_session_live_elsewhere`. Zadanie nieaktywne wznawiane bez `--reply-on-resume` nie zaczyna tury.
@@ -246,3 +257,7 @@ process <pid>.` (kod 1), a ponowne uruchomienie procesu roboczego zwraca
 Oprogramowanie własnościowe i poufne. Wsparcie: support@danaco-group.pl
 Danaco Code 1.1.0 — koniec pliku.
 -->
+
+<!-- Copyright (c) 2026 Danaco Official | Danaco Holding Group Sp. z o.o. All rights reserved. -->
+<!-- Use is subject to license terms: see the LICENSE file or https://www.danaco-group.pl -->
+<!-- Support: support@danaco-group.pl -->

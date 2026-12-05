@@ -1,0 +1,66 @@
+{
+  "tool": "VmDesignStudioStop",
+  "input_schema": {
+    "type": "object",
+    "properties": {
+      "form": {
+        "type": "string",
+        "enum": [
+          "local",
+          "cloud"
+        ],
+        "description": "Forma pracy: local (maszyna budowana z wzorca na hoście Code CLI z jego zasobów) albo cloud (gotowa maszyna w chmurze maszyn wirtualnych). Domyślnie forma trwającej sesji maszyny z rejestru sesji, a bez niej wartość DANACO_CODE_CLI_TOOLS_VM_FORM_DEFAULT (auto: local, gdy host obsłuży środowisko, inaczej cloud)."
+      },
+      "vm_session": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 100,
+        "pattern": "^[A-Za-z0-9._@-]+$",
+        "description": "Identyfikator sesji maszyny (litery, cyfry, kropka, podkreślenie, @, łącznik); inna wartość oznacza osobną maszynę. Domyślnie 8 pierwszych znaków identyfikatora sesji Code CLI."
+      },
+      "profile": {
+        "type": "string",
+        "enum": [
+          "graphics",
+          "web",
+          "3d",
+          "animation",
+          "video"
+        ],
+        "description": "Profil sandboxa; wymagany przy starcie, przy kilku otwartych sandboxach wskazuje właściwy. Domyślnie brak."
+      },
+      "plan_id": {
+        "type": "string",
+        "pattern": "^plan-[0-9]+$",
+        "description": "Identyfikator planu z podglądu; jego podanie wykonuje zatrzymanie. Domyślnie brak (podgląd)."
+      },
+      "get_paths": {
+        "type": "array",
+        "items": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 300
+        },
+        "maxItems": 100,
+        "description": "Ścieżki względne wobec katalogu pracy maszyny pobierane przed zatrzymaniem; wymaga plan_id i target_dir, a po błędzie pobrania plan pozostaje ważny. Domyślnie brak."
+      },
+      "target_dir": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 4096,
+        "description": "Katalog docelowy na serwerze dla get_paths. Domyślnie brak."
+      },
+      "idle_stop": {
+        "type": "boolean",
+        "description": "Zatrzymanie po bezczynności zlecane zegarem sesji z ttl_min: zatrzymuje wyłącznie po upływie limitu, wcześniej podaje pozostały czas; wyklucza plan_id i get_paths. Domyślnie false."
+      },
+      "max_chars": {
+        "type": "integer",
+        "minimum": 0,
+        "description": "Limit znaków wyniku w kontekście; pełny wynik zawsze w pliku sesji. Domyślnie 1000."
+      }
+    },
+    "additionalProperties": false
+  },
+  "commands": null
+}

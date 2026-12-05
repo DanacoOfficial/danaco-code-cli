@@ -1,3 +1,14 @@
+<!-- Copyright (c) 2026 Danaco Official | Danaco Holding Group Sp. z o.o. All rights reserved. -->
+<!-- Use is subject to license terms: see the LICENSE file or https://www.danaco-group.pl -->
+<!-- https://github.com/DanacoOfficial | support@danaco-group.pl -->
+<!-- -->
+<!-- Module:           docs/login.md -->
+<!-- Responsibility:   Documents login.md. -->
+<!-- Dependencies:     none -->
+<!-- Author:           Danaco Official -->
+<!-- Version:          1.1.0, 2026-12-05 -->
+<!-- License:          see the LICENSE file or https://www.danaco-group.pl -->
+
 <!--
 Dokument:         Logowanie użytkownika Danaco
 Odpowiedzialność: Dokument opisuje logowanie użytkownika Danaco w Code CLI: polecenia login, logout, status, setup-token i access-key, źródła poświadczenia, magazyn poświadczeń, odnawianie tokenu oraz kody błędów.
@@ -37,24 +48,24 @@ Zwykłe `danaco-code login` loguje raz. Kolejne sesje startują bez logowania, a
 
 ## 3. Odnawianie tokenu
 
-Token dostępu jest odnawiany przez `POST /v1/auth/refresh` przed wygaśnięciem, z zapasem 300 sekund (zmienna `DANACO_AUTH_REFRESH_MARGIN_SECONDS`). Wiele równoległych odczytów wywołuje jedno żądanie odnowienia. Odpowiedź 401 na żądanie unieważnia token i powoduje jedno ponowienie żądania z odnowionym tokenem. Gdy inny proces odnowił tokeny wcześniej, Code CLI przejmuje je z magazynu bez żądania. Gdy interfejs odrzuci token odświeżania, Code CLI usuwa zapisane logowanie i prosi o ponowne wykonanie polecenia `danaco-code login`.
+Token dostępu jest odnawiany przez `POST /v1/auth/refresh` przed wygaśnięciem, z zapasem 300 sekund (zmienna `DANACO_CODE_CLI_AUTH_REFRESH_MARGIN_SECONDS`). Wiele równoległych odczytów wywołuje jedno żądanie odnowienia. Odpowiedź 401 na żądanie unieważnia token i powoduje jedno ponowienie żądania z odnowionym tokenem. Gdy inny proces odnowił tokeny wcześniej, Code CLI przejmuje je z magazynu bez żądania. Gdy interfejs odrzuci token odświeżania, Code CLI usuwa zapisane logowanie i prosi o ponowne wykonanie polecenia `danaco-code login`.
 
 ## 4. Praca bez człowieka
 
 Użytkownik nie tworzy kluczy w panelu bramy. Token do pracy automatycznej wydaje Code CLI:
 
 1. Na maszynie z człowiekiem użytkownik wykonuje `danaco-code setup-token`. Polecenie korzysta z zapisanego logowania albo wykonuje logowanie urządzenia w przeglądarce, a następnie wysyła `POST /v1/auth/long-lived-tokens` z tokenem sesji. Interfejs zwraca `{token, id, created_at}`, a Code CLI wypisuje token z instrukcją użycia.
-2. Na maszynie bez człowieka użytkownik podaje token w zmiennej `DANACO_ACCESS_KEY` albo zapisuje go poleceniem `danaco-code access-key set` (token czytany ze standardowego wejścia lub z pliku `--file`).
+2. Na maszynie bez człowieka użytkownik podaje token w zmiennej `DANACO_CODE_CLI_ACCESS_KEY` albo zapisuje go poleceniem `danaco-code access-key set` (token czytany ze standardowego wejścia lub z pliku `--file`).
 3. Code CLI używa tokenu przy każdej sesji bez logowania i bez odnawiania.
 
-Wykaz wydanych tokenów zwraca `GET /v1/auth/long-lived-tokens`, a unieważnienie wykonuje `DELETE /v1/auth/long-lived-tokens/<id>`. Produkt nie wprowadza żadnej drugiej zmiennej obok `DANACO_ACCESS_KEY`.
+Wykaz wydanych tokenów zwraca `GET /v1/auth/long-lived-tokens`, a unieważnienie wykonuje `DELETE /v1/auth/long-lived-tokens/<id>`. Produkt nie wprowadza żadnej drugiej zmiennej obok `DANACO_CODE_CLI_ACCESS_KEY`.
 
 ## 5. Źródła poświadczenia
 
 Code CLI wybiera poświadczenie w stałej kolejności:
 
-1. zmienna `DANACO_ACCESS_KEY`;
-2. plik wskazany zmienną `DANACO_ACCESS_KEY_FILE`;
+1. zmienna `DANACO_CODE_CLI_ACCESS_KEY`;
+2. plik wskazany zmienną `DANACO_CODE_CLI_ACCESS_KEY_FILE`;
 3. klucz dostępu zapisany poleceniem `danaco-code access-key set`;
 4. logowanie zapisane poleceniem `danaco-code login`.
 
@@ -62,7 +73,7 @@ Zapis klucza zastępuje zapisane logowanie, a zapis logowania zastępuje zapisan
 
 ## 6. Magazyn poświadczeń
 
-Poświadczenia trafiają do magazynu kluczy systemu: macOS Keychain, libsecret na Linuksie albo Windows. Gdy magazyn systemowy jest niedostępny, Code CLI zapisuje poświadczenia w pliku `credentials.enc` w katalogu konfiguracji użytkownika, zaszyfrowanym algorytmem AES-256-GCM z kluczem w pliku `credentials.enc.key` o prawach `0600`. Katalog konfiguracji wskazuje zmienna `DANACO_CODE_CONFIG_DIR`; bez niej obowiązuje katalog właściwy dla systemu (opis w `docs/installation.md`). Zmienna `DANACO_CRYPTO_KEYCHAIN_BACKEND` wybiera backend jawnie (`auto`, `file`, `macos`, `windows`, `libsecret`).
+Poświadczenia trafiają do magazynu kluczy systemu: macOS Keychain, libsecret na Linuksie albo Windows. Gdy magazyn systemowy jest niedostępny, Code CLI zapisuje poświadczenia w pliku `credentials.enc` w katalogu konfiguracji użytkownika, zaszyfrowanym algorytmem AES-256-GCM z kluczem w pliku `credentials.enc.key` o prawach `0600`. Katalog konfiguracji wskazuje zmienna `DANACO_CODE_CLI_CODE_CONFIG_DIR`; bez niej obowiązuje katalog właściwy dla systemu (opis w `docs/installation.md`). Zmienna `DANACO_CODE_CLI_CRYPTO_KEYCHAIN_BACKEND` wybiera backend jawnie (`auto`, `file`, `macos`, `windows`, `libsecret`).
 
 ## 7. Odmowy dostępu
 
@@ -90,3 +101,7 @@ Testy logowania i żądania modelu działają przeciw tymczasowej lokalnej usłu
 Oprogramowanie własnościowe i poufne. Wsparcie: support@danaco-group.pl
 Danaco Code 1.1.0 — koniec pliku.
 -->
+
+<!-- Copyright (c) 2026 Danaco Official | Danaco Holding Group Sp. z o.o. All rights reserved. -->
+<!-- Use is subject to license terms: see the LICENSE file or https://www.danaco-group.pl -->
+<!-- Support: support@danaco-group.pl -->

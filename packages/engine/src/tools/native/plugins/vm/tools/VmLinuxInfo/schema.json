@@ -1,0 +1,33 @@
+{
+  "tool": "VmLinuxInfo",
+  "input_schema": {
+    "type": "object",
+    "properties": {
+      "form": {
+        "type": "string",
+        "enum": [
+          "local",
+          "cloud"
+        ],
+        "description": "Forma pracy: local (maszyna budowana z wzorca na hoście Code CLI z jego zasobów) albo cloud (gotowa maszyna w chmurze maszyn wirtualnych); wywołanie zapisuje dokumentację środowiska tej formy. Domyślnie dokumentacja obu form, a forma wywołania z rejestru sesji albo z wartości DANACO_CODE_CLI_TOOLS_VM_FORM_DEFAULT."
+      },
+      "include_skill": {
+        "type": "boolean",
+        "description": "Zapisuje skill maszyny w pliku sesji i oznacza go jako odczytany. Domyślnie true."
+      },
+      "section": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 120,
+        "description": "Fragment nagłówka sekcji skilla zwracanej w wyniku zamiast opisu puli. Domyślnie brak."
+      },
+      "max_chars": {
+        "type": "integer",
+        "minimum": 0,
+        "description": "Limit znaków wyniku w kontekście; pełny wynik zawsze w pliku sesji. Domyślnie 1000."
+      }
+    },
+    "additionalProperties": false
+  },
+  "commands": null
+}
