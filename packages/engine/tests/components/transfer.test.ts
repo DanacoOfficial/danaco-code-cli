@@ -9,7 +9,7 @@
 // Version:          1.1.0, 2026-12-05
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
-import { afterAll, beforeAll, beforeEach, describe, expect, test } from "bun:test";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test } from "bun:test";
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -38,6 +38,10 @@ afterAll(() => {
 beforeEach(() => {
   work = mkdtempSync(join(tmpdir(), "danaco-transfer-"));
   behavior = { requests: [] };
+});
+
+afterEach(() => {
+  rmSync(work, { recursive: true, force: true });
 });
 
 function request(name: string, overrides: Record<string, unknown> = {}): Parameters<typeof downloadArchive>[0] {

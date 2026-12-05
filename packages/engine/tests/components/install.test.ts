@@ -9,7 +9,7 @@
 // Version:          1.1.0, 2026-12-05
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
-import { afterAll, beforeAll, beforeEach, describe, expect, test } from "bun:test";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test } from "bun:test";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -41,6 +41,10 @@ beforeEach(() => {
   directory = mkdtempSync(join(tmpdir(), "danaco-components-"));
   behavior = { requests: [], token: TEST_TOKEN };
   logs = [];
+});
+
+afterEach(() => {
+  rmSync(directory, { recursive: true, force: true });
 });
 
 function options(env: Record<string, string> | undefined = { [API_URL_VARIABLE]: server.url }, extra: Record<string, unknown> = {}): Parameters<typeof ensureComponents>[0] {

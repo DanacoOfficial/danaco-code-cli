@@ -141,13 +141,13 @@ test("readManifest surfaces read errors and parse errors", () => {
 
 test("componentLayout uses defaults and honors overrides", () => {
   const base = componentLayout({ name: "x" }, "/root");
-  expect(base.skills).toBe("/admin/skills");
-  expect(base.mcp).toBe("/admin/.mcp.json");
+  expect(base.skills).toBe("/root/skills");
+  expect(base.mcp).toBe("/root/.mcp.json");
   const override = componentLayout({ name: "x", skills: "s", hooks: "h", commands: "c", agents: "a" }, "/root");
-  expect(override.skills).toBe("/admin/s");
-  expect(override.hooks).toBe("/admin/h");
-  expect(override.commands).toBe("/admin/c");
-  expect(override.agents).toBe("/admin/a");
+  expect(override.skills).toBe("/root/s");
+  expect(override.hooks).toBe("/root/h");
+  expect(override.commands).toBe("/root/c");
+  expect(override.agents).toBe("/root/a");
 });
 
 test("nodePluginFs reads real files and reports missing ones", () => {

@@ -16,7 +16,7 @@ import { PLAN, resolvePlanConfig } from "@danaco-code-cli/engine/plan/keys.ts";
 test("the PLAN group exposes the head variable and short member names only", () => {
   const names = groupNames(PLAN);
   expect(names[0]).toBe("DANACO_CODE_CLI_PLAN");
-  expect(names.slice(1).every((name) => name.startsWith("DANACO_PLAN_"))).toBe(true);
+  expect(names.slice(1).every((name) => name.startsWith("DANACO_CODE_CLI_PLAN_"))).toBe(true);
   expect(names).toContain("DANACO_CODE_CLI_PLAN_MAX_STEPS");
 });
 
