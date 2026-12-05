@@ -1,0 +1,31 @@
+<!-- Copyright (c) 2026 Danaco Official | Danaco Holding Group Sp. z o.o. All rights reserved. -->
+<!-- Use is subject to license terms: see the LICENSE file or https://www.danaco-group.pl -->
+<!-- https://github.com/DanacoOfficial | support@danaco-group.pl -->
+<!-- -->
+<!-- Module:           apps/desktop/src/renderer/index.html -->
+<!-- Responsibility:   Strona okna aplikacji desktop: pokazuje stan połączenia z silnikiem pobrany przez renderer.js. -->
+<!-- Dependencies:     renderer.css, renderer.js -->
+<!-- Author:           Danaco Official -->
+<!-- Version:          1.1.0, 2026-12-05 -->
+<!-- License:          see the LICENSE file or https://www.danaco-group.pl -->
+<!DOCTYPE html>
+<html lang="pl">
+  <head>
+    <meta charset="utf-8" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'" />
+    <title>Danaco Code</title>
+    <link rel="stylesheet" href="renderer.css" />
+  </head>
+  <body>
+    <main class="desktop-main">
+      <h1 class="desktop-title">Danaco Code</h1>
+      <p id="desktop-status" class="desktop-status" data-state="loading">Łączenie z silnikiem…</p>
+      <dl id="desktop-details" class="desktop-details" hidden></dl>
+    </main>
+    <script src="renderer.js"></script>
+  </body>
+</html>
+
+<!-- Copyright (c) 2026 Danaco Official | Danaco Holding Group Sp. z o.o. All rights reserved. -->
+<!-- Use is subject to license terms: see the LICENSE file or https://www.danaco-group.pl -->
+<!-- Support: support@danaco-group.pl -->

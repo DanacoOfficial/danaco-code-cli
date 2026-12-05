@@ -37,7 +37,6 @@ const VENDOR_VARIABLES: ReadonlyMap<string, VendorVariableClass> = new Map<strin
   ["DANACO_EXCHANGE_DIR", "ignore"],
   ["DANACO_HISTORY_LIMIT", "ignore"],
   ["DANACO_MANAGED_SOURCE", "set"],
-  ["DANACO_NEXUS_HOST", "ignore"],
   ["DANACO_PARENT_SESSION", "set"],
   ["DANACO_PLATFORM", "ignore"],
   ["DANACO_PROGRAMS_MODE", "ignore"],

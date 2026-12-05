@@ -181,7 +181,7 @@ describe("przygotowanie hosta", () => {
     expect(hostTargetOf("Darwin", "x86_64")).toBe("darwin-x64");
     expect(hostTargetOf("FreeBSD", "amd64")).toBeUndefined();
     expect(hostTargetOf("Linux", "riscv64")).toBeUndefined();
-    expect(hostEnginePath("/home/u", "1.1.0")).toBe("/users/u/.danaco-code/ssh/1.1.0/danaco-code");
+    expect(hostEnginePath("/home/u", "1.1.0")).toBe("/home/u/.danaco-code/ssh/1.1.0/danaco-code");
   });
 
   test("polecenie zdalne czyta sekrety ze standardowego wejścia i nie zawiera ich wartości", () => {

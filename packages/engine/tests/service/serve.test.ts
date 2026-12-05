@@ -9,15 +9,35 @@
 // Version:          1.1.0, 2026-12-05
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
-import { expect, test } from "bun:test";
-import { existsSync, mkdtempSync } from "node:fs";
+import { afterAll, expect, test } from "bun:test";
+import { existsSync, mkdtempSync, rmSync } from "node:fs";
 import { connect } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { serveOverSocket } from "@danaco-code-cli/engine/service/serve.ts";
 
+/** Katalogi tymczasowe utworzone przez testy tego pliku; usuwane po zakończeniu testów. */
+const created: string[] = [];
+
+/**
+ * Tworzy katalog tymczasowy i zapamiętuje go do usunięcia po testach.
+ *
+ * @param prefix Przedrostek nazwy katalogu.
+ * @returns Ścieżka katalogu.
+ */
+function makeDirectory(prefix: string): string {
+  const directory = mkdtempSync(join(tmpdir(), prefix));
+  created.push(directory);
+  return directory;
+}
+
+afterAll(() => {
+  for (const directory of created) rmSync(directory, { recursive: true, force: true });
+});
+
+
 test("the service reads lines from the socket and writes replies back", async () => {
-  const path = join(mkdtempSync(join(tmpdir(), "serve-")), "service.sock");
+  const path = join(makeDirectory("serve-"), "service.sock");
   const received: string[] = [];
   const served = serveOverSocket(path, async (connection) => {
     connection.write("ready\n");
@@ -42,7 +62,7 @@ test("the service reads lines from the socket and writes replies back", async ()
 });
 
 test("the connection is ended for the client when the service finishes without closing it", async () => {
-  const path = join(mkdtempSync(join(tmpdir(), "serve-")), "service.sock");
+  const path = join(makeDirectory("serve-"), "service.sock");
   const served = serveOverSocket(path, async (connection) => {
     connection.write("done\n");
     return 3;

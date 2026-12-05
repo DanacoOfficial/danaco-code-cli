@@ -212,7 +212,7 @@ describe("with the path resolver of the sector", () => {
     expect(real.resolve({ tool: "Read", input: { file_path: " src/../../etc/passwd", paths: ["~/.ssh/id_rsa", "src/a.ts"] } })).toEqual({
       paths: [
         { path: "/etc/passwd", access: "read" },
-        { path: "/users/user/.ssh/id_rsa", access: "read" },
+        { path: "/home/user/.ssh/id_rsa", access: "read" },
         { path: "/work/src/a.ts", access: "read" },
       ],
       unresolved: false,

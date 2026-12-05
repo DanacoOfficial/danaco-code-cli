@@ -48,7 +48,7 @@ test("keys: request pipeline ttl inputs are parsed and every variable has a regi
   expect(keys).toMatchObject({ agentTtl: "1h", querySource: "sdk", subagentEvict: true, ttlMessages: undefined });
   expect(resolveCacheKeys({ DANACO_CODE_CLI_CACHE_TTL_MESSAGES: "5m" }).ttlMessages).toBe("5m");
   for (const name of ["AGENT_TTL", "QUERY_SOURCE", "SUBAGENT_EVICT", "FORK_PIN", "TTL_MESSAGES", "TTL_MAIN", "TTL_SUBAGENT", "TTL_FORCE_5M", "ENABLE_1H", "ONE_HOUR_SOURCES", "DISABLED_MODEL_FAMILIES"])
-    expect(findEntry("DANACO_CACHE_" + name)?.tab).toBe("Code CLI / Cache promptów");
+    expect(findEntry("DANACO_CODE_CLI_CACHE_" + name)?.tab).toBe("Code CLI / Cache promptów");
   expect(findEntry("DANACO_CODE_CLI_CACHE_TTL_MESSAGES")?.allowed).toEqual(["5m"]);
 });
 

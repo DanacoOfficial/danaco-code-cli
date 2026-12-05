@@ -142,7 +142,7 @@ describe("discoverServers", () => {
   test("the project config name and path follow the configured key", () => {
     expect(projectConfigName({})).toBe(".mcp.json");
     expect(projectConfigName({ DANACO_CODE_CLI_PROGRAMS_PROJECT_CONFIG_NAME: "servers.json" })).toBe("servers.json");
-    expect(projectConfigPath("/root", {})).toBe("/admin/.mcp.json");
+    expect(projectConfigPath("/root", {})).toBe("/root/.mcp.json");
   });
 });
 

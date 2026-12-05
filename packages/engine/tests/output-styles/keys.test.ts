@@ -16,7 +16,7 @@ import { OUTPUT_STYLE, outputStyleVariableNames, resolveOutputStyleConfig } from
 test("the OUTPUT_STYLE group exposes the head variable and short member names only", () => {
   const names = groupNames(OUTPUT_STYLE);
   expect(names[0]).toBe("DANACO_CODE_CLI_OUTPUT_STYLE");
-  expect(names.slice(1).every((name) => name.startsWith("DANACO_OUTPUT_STYLE_"))).toBe(true);
+  expect(names.slice(1).every((name) => name.startsWith("DANACO_CODE_CLI_OUTPUT_STYLE_"))).toBe(true);
   expect(names).toContain("DANACO_CODE_CLI_OUTPUT_STYLE_SELECTED");
   expect(names).toContain("DANACO_CODE_CLI_OUTPUT_STYLE_DIRECTORY");
   expect(names).toContain("DANACO_CODE_CLI_OUTPUT_STYLE_MAX_FILE_BYTES");

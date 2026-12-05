@@ -9,14 +9,34 @@
 // Version:          1.1.0, 2026-12-05
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
-import { expect, test } from "bun:test";
-import { mkdtempSync, writeFileSync } from "node:fs";
+import { afterAll, expect, test } from "bun:test";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { ChatGate, createChatFilter } from "@danaco-code-cli/engine/service/chat-gate.ts";
 
+/** Katalogi tymczasowe utworzone przez testy tego pliku; usuwane po zakończeniu testów. */
+const created: string[] = [];
+
+/**
+ * Tworzy katalog tymczasowy i zapamiętuje go do usunięcia po testach.
+ *
+ * @param prefix Przedrostek nazwy katalogu.
+ * @returns Ścieżka katalogu.
+ */
+function makeDirectory(prefix: string): string {
+  const directory = mkdtempSync(join(tmpdir(), prefix));
+  created.push(directory);
+  return directory;
+}
+
+afterAll(() => {
+  for (const directory of created) rmSync(directory, { recursive: true, force: true });
+});
+
+
 function gateFile(state: Record<string, unknown>): string {
-  const path = join(mkdtempSync(join(tmpdir(), "gate-")), "chat-gate.json");
+  const path = join(makeDirectory("gate-"), "chat-gate.json");
   writeFileSync(path, JSON.stringify(state));
   return path;
 }
