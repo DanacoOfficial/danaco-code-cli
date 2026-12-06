@@ -25,6 +25,8 @@ Format według [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/), w
   Dawne nazwy `DANACO_<GRUPA>_<KLUCZ>`, `DANACO_TOOLS_*` (poza wykazem dostawcy), `DANACO_VM_*` i `DANACO_TELEMETRY_*` nie są już czytane.
 - Środowisko procesu czyta wyłącznie `packages/config/src/environment.ts`; wzór `.env.example` powstaje z wykazu zmiennych.
 - Nagłówki i stopki plików według `tools/standard`; haki `pre-commit` (`--staged`) i `pre-push` (`--full`) uruchamiają kontrolę standardu i gitleaks.
+- `SECURITY.md` opisuje bieżącą konfigurację bezpieczeństwa organizacji GitHub „Danaco — repozytoria publiczne”: Dependabot (alerty i aktualizacje
+  zabezpieczeń), skanowanie sekretów z push protection i prywatne zgłaszanie podatności włączone; CodeQL i GitHub Actions wyłączone.
 
 ### Removed
 
