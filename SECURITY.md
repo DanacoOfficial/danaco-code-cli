@@ -40,7 +40,10 @@ gałąź `main`.
 
 - gitleaks w haku `pre-commit` (na indeksie) i w haku `pre-push` (na wypychanym zakresie);
 - audyt zależności lokalnie (osv-scanner z bazy lokalnej) przed wydaniem;
-- płatne funkcje GitHub (secret scanning, push protection, CodeQL) i Dependabot są wyłączone.
+- konfiguracja bezpieczeństwa organizacji GitHub „Danaco — repozytoria publiczne”: graf zależności, alerty
+  Dependabot, aktualizacje zabezpieczeń Dependabot, skanowanie sekretów z blokadą wypychania (push protection)
+  i prywatne zgłaszanie podatności są włączone;
+- skanowanie kodu CodeQL i GitHub Actions są wyłączone: testy i kontrole jakości działają wyłącznie lokalnie.
 
 <!-- Copyright (c) 2026 Danaco Official | Danaco Holding Group Sp. z o.o. All rights reserved. -->
 <!-- Use is subject to license terms: see the LICENSE file or https://www.danaco-group.pl -->
