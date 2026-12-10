@@ -1,0 +1,11 @@
+// Copyright (c) 2026 Danaco Official | Danaco Holding Group Sp. z o.o. All rights reserved.
+// Use is subject to license terms: see the LICENSE file or https://www.danaco-group.pl
+// https://github.com/DanacoOfficial | support@danaco-group.pl
+
+export type Turn = { seconds: number; tools: number }
+
+declare module 'Danaco Agent-code' {
+  interface PluginState {
+    'turn-band': { last: Turn | null; isHidden: boolean }
+  }
+}

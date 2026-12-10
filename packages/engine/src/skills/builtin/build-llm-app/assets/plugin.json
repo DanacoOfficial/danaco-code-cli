@@ -1,0 +1,27 @@
+{
+  "name": "Danaco Agent-test",
+  "displayName": "Danaco Agent Test",
+  "version": "0.4.259",
+  "description": "Checks that your web app still works. Runs the plain-language specs committed in .danaco-test/specs/ against your local dev server in a real browser, in the background, and reports PASS or FAIL per spec with a screenshot. Proposes a starter set of specs on the first run.",
+  "author": {
+    "name": "Danaco"
+  },
+  "keywords": [
+    "testing",
+    "browser",
+    "regression",
+    "playwright",
+    "qa"
+  ],
+  "mcpServers": {
+    "browser": {
+      "command": "node",
+      "args": [
+        "${DANACO_PLUGIN_ROOT}/skills/run/scripts/playwright-mcp.mjs"
+      ],
+      "env": {
+        "DANACO_TEST_PROJECT_DIR": "${DANACO_PROJECT_DIR}"
+      }
+    }
+  }
+}
