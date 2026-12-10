@@ -167,7 +167,7 @@ function createSpawnTool(ports: RunnerPorts): ToolDefinition {
       "- capacity to liczba równoległych sesji (1–64, domyślnie 1); base_dir to katalog roboczy sesji (domyślnie katalog stanu); health_port włącza serwer stanu na 127.0.0.1; log_path to plik dziennika (domyślnie runner.log w base_dir).\n" +
       "- Wynik zawiera pid, adres serwera stanu i ścieżkę dziennika; stan odczytują self_hosted_runner_read_health, read_metrics i tail_log.\n\n" +
       "NIE należy uruchamiać drugiego programu na tym samym health_port; NIE należy podawać pliku z kluczem spoza zaufanej lokalizacji.\n\n" +
-      "Przykład: secret_file_path „/etc/danaco/runner.key”, capacity 2, health_port 8787.",
+      "Przykład: secret_file_path „/ścieżka/runner.key”, capacity 2, health_port 8787.",
     inputSchema: {
       type: "object",
       properties: {
