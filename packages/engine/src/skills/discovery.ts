@@ -11,6 +11,7 @@
 
 import { homedir } from "node:os";
 import { dirname, join } from "node:path";
+import { materialiseEmbedded } from "../core/bundled-files.ts";
 import { fileURLToPath } from "node:url";
 import { readGroup } from "@danaco-code-cli/config/index.ts";
 import { resolvePlatformPaths } from "@danaco-code-cli/config/platform.ts";
@@ -109,7 +110,7 @@ function skillDirectoriesFromEnv(cwd: string, env: EnvSource, pluginSource?: Plu
 /** Katalog umiejętności wbudowanych w produkt (`skills/builtin`); ma najniższe pierwszeństwo, więc umiejętność projektu albo użytkownika o tej samej nazwie go zastępuje. */
 function bundledSkillsDirectory(): string {
   const directory = dirname(fileURLToPath(import.meta.url));
-  return directory.startsWith("/$bunfs") ? "" : join(directory, "builtin");
+  return directory.startsWith("/$bunfs") ? materialiseEmbedded("skills/builtin") : join(directory, "builtin");
 }
 
 export { bundledSkillsDirectory, discoverSkillDirectories, skillDirectoriesFromEnv, expandHome };

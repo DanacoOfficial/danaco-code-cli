@@ -26,7 +26,7 @@ const RESOURCE_PATTERNS: readonly string[] = [
 ];
 
 /** Rozszerzenia plików zapisywanych w module jako tekst; pozostałe są zapisywane jako base64. */
-const TEXT_EXTENSIONS: ReadonlySet<string> = new Set([".json", ".md", ".txt", ".yaml", ".yml"]);
+const TEXT_EXTENSIONS: ReadonlySet<string> = new Set([".json", ".md", ".txt", ".yaml", ".yml", ".mjs", ".js", ".html"]);
 
 /** Stała dotyczy: ścieżka modułu wyjściowego względem katalogu repozytorium. */
 const OUTPUT_RELATIVE_PATH = join("packages", "engine", "src", "generated", "embedded-resources.ts");

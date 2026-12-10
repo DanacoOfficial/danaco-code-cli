@@ -11,6 +11,7 @@
 
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { dirname, join } from "node:path";
+import { materialiseEmbedded } from "../core/bundled-files.ts";
 import { fileURLToPath } from "node:url";
 import type { EnvSource } from "@danaco-code-cli/config/env.ts";
 import { modelCatalog } from "@danaco-code-cli/config/models.ts";
@@ -327,7 +328,7 @@ function definitionFromTemplate(template: AgentTemplate, source: AgentSource = "
 /** Katalog szablonów agentów wbudowanych w produkt; wstawiany przed katalogami użytkownika, więc ich szablon o tym samym kluczu go zastępuje. */
 function bundledTemplatesDirectory(): string {
   const directory = dirname(fileURLToPath(import.meta.url));
-  return directory.startsWith("/$bunfs") ? "" : join(directory, "builtin-templates");
+  return directory.startsWith("/$bunfs") ? materialiseEmbedded("agents/builtin-templates") : join(directory, "builtin-templates");
 }
 
 export { DEFAULT_NETWORK, TOOL_NAMES, bundledTemplatesDirectory, definitionFromTemplate, loadTemplates, modelCodeFor, parseTemplate };
