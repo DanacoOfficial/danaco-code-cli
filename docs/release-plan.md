@@ -28,7 +28,7 @@ Każda praca ma kryterium odbioru; wydanie następuje po spełnieniu wszystkich 
 | Pozycja | Ustalenie |
 |---|---|
 | Składniki | Code CLI (`packages/`), aplikacja CLI (`apps/cli`), aplikacja desktop (`apps/desktop`) |
-| Systemy | Linux i Windows; plik wykonywalny, paczki komponentów i instalator desktop dla obu systemów |
+| Systemy | Linux x64 i Windows x64; plik wykonywalny, paczki komponentów i instalator desktop dla obu systemów; pozostałe systemy i architektury poza zakresem 1.0.0, decyzja o nich zapada po wydaniu |
 | Chmura Danaco | w zakresie: Danaco Environments (`/v1/code/environments`, `/v1/code/sessions`), program wykonawczy na maszynach Danaco (`/v1/code/runners`), kanały (`/v1/code/channels`), sterowanie zdalne i klient na telefon |
 | Brama danaco-code | istniejąca brama produktu; repozytorium nie zawiera implementacji bramy, a katalog `services/` pozostaje pusty |
 | Okna oceniające `subcor` i `subver` | konfigurowalne przez użytkownika: włączenie, sposób uruchamiania i częstotliwość ocen |
@@ -147,10 +147,10 @@ Kryterium odbioru: przegląd prawny zakończony bez zastrzeżeń; przewodnik poz
 
 ### 4.9. Wydanie
 
-- Wydanie kandydujące na kanale `beta`, próby akceptacyjne na Linux i Windows.
+- Wydanie kandydujące na kanale `beta`, próby akceptacyjne na Linux x64 i Windows x64.
 - Przeniesienie na kanał `stable`: plik `SHA256SUMS`, podpisany manifest, notatki wydania, sekcja `## [1.0.0]` w `CHANGELOG.md`.
 
-Kryterium odbioru: instalacja od zera, logowanie, sesja lokalna, sesja w chmurze, sterowanie zdalne i aktualizacja przechodzą na czystych maszynach Linux i Windows.
+Kryterium odbioru: instalacja od zera, logowanie, sesja lokalna, sesja w chmurze, sterowanie zdalne i aktualizacja przechodzą na czystych maszynach Linux x64 i Windows x64.
 
 ## 5. Kolejność prac
 
@@ -162,7 +162,7 @@ równolegle. Przegląd prawny (4.8) kończy się przed wydaniem kandydującym.
 | Decyzja | Wpływ |
 |---|---|
 | Adres istniejącej bramy danaco-code i dostęp do bramy testowej | prace 4.3, 4.4, 4.6 |
-| Architektury wydania: wyłącznie x64 albo także arm64 dla Linux i Windows | prace 4.4 i 4.9, liczba paczek komponentów |
+| Kolejne systemy i architektury po wydaniu 1.0.0 (arm64, macOS) | zakres wydań następnych, liczba paczek komponentów |
 | Wartości domyślne okien oceniających `subcor` i `subver` | koszt i czas tury użytkownika |
 | Repozytorium i technologia klienta na telefon | praca 4.6 |
 | Certyfikat podpisu kodu dla Windows | prace 4.4 i 4.5 |
