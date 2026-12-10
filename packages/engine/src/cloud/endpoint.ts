@@ -26,6 +26,7 @@ const PENDING_ELEMENTS = {
   sessions: "punkt bramy danaco-code /v1/code/sessions",
   runners: "punkt bramy danaco-code /v1/code/runners",
   channels: "punkt bramy danaco-code /v1/code/channels",
+  design: "punkt bramy danaco-code /v1/design",
   machineRunner: "program wykonawczy na maszynach Danaco",
   phoneClient: "klient na telefon",
 } as const;
@@ -63,6 +64,7 @@ function pendingElementForPath(path: string): PendingElementName {
   if (path.startsWith("/v1/code/sessions")) return "sessions";
   if (path.startsWith("/v1/code/runners")) return "runners";
   if (path.startsWith("/v1/code/channels")) return "channels";
+  if (path.startsWith("/v1/design")) return "design";
   return "apiUrl";
 }
 
