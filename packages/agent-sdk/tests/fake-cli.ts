@@ -53,6 +53,13 @@ async function turn(prompt: string): Promise<void> {
     const called = await ask({ subtype: "mcp_message", server_name: "calc", message: { jsonrpc: "2.0", id: 2, method: "tools/call", params: { name: "add", arguments: { a: 2, b: 3 } } } });
     const unknown = await ask({ subtype: "mcp_message", server_name: "none", message: { jsonrpc: "2.0", id: 3, method: "ping" } }).catch(() => ({ error: "unknown server" }));
     assistant(JSON.stringify({ listed, called, unknown }));
+  } else if (mode === "hook") {
+    const initialize = (globalThis as { initializeRequest?: Record<string, any> }).initializeRequest ?? {};
+    const ids: string[] = (initialize["hooks"]?.["PreToolUse"] ?? []).flatMap((matcher: { hookCallbackIds: string[] }) => matcher.hookCallbackIds);
+    const first = await ask({ subtype: "hook_callback", callback_id: ids[0], input: { hook_event_name: "PreToolUse", tool_name: "Bash" }, tool_use_id: "tu-9" });
+    const second = await ask({ subtype: "hook_callback", callback_id: ids[1], input: {} });
+    const unknown = await ask({ subtype: "hook_callback", callback_id: "hook_99", input: {} });
+    assistant(JSON.stringify({ wire: initialize["hooks"], first, second, unknown }));
   } else if (mode === "bigline") {
     write({ type: "assistant", message: { role: "assistant", content: [{ type: "text", text: "x".repeat(5000) }] } });
   } else if (mode === "slow") {
@@ -68,6 +75,7 @@ lines.on("line", (line) => {
   const row = JSON.parse(line) as Record<string, any>;
   if (row.type === "control_request") {
     const request = row.request as Record<string, unknown>;
+    if (request["subtype"] === "initialize") (globalThis as { initializeRequest?: Record<string, unknown> }).initializeRequest = request;
     const reply: Record<string, unknown> = request["subtype"] === "initialize" ? { initialized: true, seen: request } : { ok: true, subtype: request["subtype"], seen: request };
     write({ type: "control_response", response: { subtype: "success", request_id: row.request_id, response: reply } });
     if (request["subtype"] === "interrupt") result("interrupted");

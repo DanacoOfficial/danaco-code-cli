@@ -37,6 +37,24 @@ interface CanUseToolContext {
 /** Wywołanie zwrotne decydujące o użyciu narzędzia, gdy silnik pyta o zgodę. */
 type CanUseTool = (toolName: string, input: Record<string, unknown>, context: CanUseToolContext) => Promise<PermissionResult> | PermissionResult;
 
+/** Kontekst wywołania hooka klienta. */
+interface HookContext {
+  signal: AbortSignal;
+}
+
+/** Wynik hooka klienta: pola przekazywane silnikowi (decision, reason, hookSpecificOutput, continue, systemMessage). */
+type HookOutput = Record<string, unknown>;
+
+/** Hook klienta wywoływany w procesie SDK, gdy silnik zgłasza zdarzenie. */
+type HookCallback = (input: Record<string, unknown>, toolUseID: string | undefined, context: HookContext) => Promise<HookOutput | void> | HookOutput | void;
+
+/** Dopasowanie hooków: wzorzec nazwy narzędzia, wywołania i limit czasu w sekundach. */
+interface HookMatcher {
+  matcher?: string;
+  hooks: HookCallback[];
+  timeout?: number;
+}
+
 /** Konfiguracja serwera MCP uruchamianego przez proces (nie w procesie klienta). */
 type ExternalMcpServer =
   | { type?: "stdio"; command: string; args?: string[]; env?: Record<string, string> }
@@ -63,6 +81,8 @@ interface QueryOptions {
   /** Serwery MCP: `type: "sdk"` działa w procesie klienta, pozostałe uruchamia proces. */
   mcpServers?: Record<string, SdkMcpServer | ExternalMcpServer>;
   canUseTool?: CanUseTool;
+  /** Hooki w procesie klienta pogrupowane według zdarzenia (PreToolUse, PostToolUse, UserPromptSubmit, Stop…). */
+  hooks?: Record<string, HookMatcher[]>;
   /** Nazwa narzędzia MCP rozstrzygającego uprawnienia w procesie (`mcp__<serwer>__<narzędzie>`). */
   permissionPromptToolName?: string;
   /** Źródła ustawień; pusta lista wyłącza wszystkie. */
@@ -136,7 +156,7 @@ function buildArguments(options: QueryOptions): string[] {
 }
 
 export { buildArguments, resolveLaunch };
-export type { CanUseTool, CanUseToolContext, ExternalMcpServer, Launch, PermissionMode, PermissionResult, QueryOptions, SettingSource };
+export type { CanUseTool, CanUseToolContext, ExternalMcpServer, HookCallback, HookContext, HookMatcher, HookOutput, Launch, PermissionMode, PermissionResult, QueryOptions, SettingSource };
 
 // Copyright (c) 2026 Danaco Official | Danaco Holding Group Sp. z o.o. All rights reserved.
 // Use is subject to license terms: see the LICENSE file or https://www.danaco-group.pl

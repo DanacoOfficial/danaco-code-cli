@@ -26,6 +26,7 @@ Format według [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/), w
 - Narzędzia projektów i wyzwalaczy zdalnych (`src/tools/projects`): `Projects` (wykaz, informacje, tworzenie, zmiana, usunięcie do kosza,
   dokumenty, wyszukiwanie, pamięć projektu, rutyny cron, ikona i kolor), `SendToProject`, `SendToProjectContext` oraz `RemoteTrigger`
   (webhooki z podpisem HMAC-SHA256, przebiegi i logi); serwer webhooków włącza `DANACO_CODE_CLI_TRIGGERS_LISTEN` (`docs/tools/project-tools.md`).
+- SDK: opcja `hooks` (hooki w procesie klienta, żądanie `hook_callback`, rejestracja w `initialize`; `docs/agent-sdk.md`).
 - Szablony agentów (`src/agents/templates.ts`): dokument z sekcjami agent.md, environment.yaml i session.yaml, katalogi `DANACO_CODE_CLI_AGENT_TEMPLATES_DIRS`,
   szablon jako typ agenta w rejestrze definicji i polecenie `danaco-code templates` (`docs/agent-templates.md`).
 - Narzędzia projektów graficznych `DesignSync` (projekty, pliki, plan zatwierdzany raz, zapisy i usunięcia w granicach planu, zasoby podglądu, raport walidacji)

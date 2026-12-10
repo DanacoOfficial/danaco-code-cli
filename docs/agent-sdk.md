@@ -47,6 +47,7 @@ Serwer obsługuje `initialize`, `ping`, `tools/list`, `tools/call` i powiadomien
 | `customSystemPrompt`, `appendSystemPrompt` | pola `systemPrompt` i `appendSystemPrompt` żądania `initialize` |
 | `allowedTools`, `disallowedTools`, `additionalDirectories` | `--allowed-tools`, `--disallowed-tools` (po przecinku), `--add-dir` |
 | `mcpServers` | serwery `type: "sdk"` zostają w procesie klienta (nazwy w `initialize.sdkMcpServers`); pozostałe trafiają do `--mcp-config` jako JSON |
+| `hooks` | `{ PreToolUse: [{ matcher?: string, timeout?: number, hooks: [(input, toolUseID, {signal}) => output] }] }`: hooki w procesie klienta, wywoływane żądaniem `hook_callback`; nieznany identyfikator kończy się błędem |
 | `canUseTool(tool, input, context)` | odpowiada na żądanie `can_use_tool`; `allow` bez `updatedInput` przekazuje oryginalne wejście; bez funkcji silnik dostaje odmowę „No canUseTool callback was provided.” |
 | `permissionPromptToolName` | `--permission-prompt-tool` (narzędzie MCP rozstrzygające uprawnienia) |
 | `settingSources` | `--setting-sources` (`user`, `project`, `local`; lista pusta wyłącza wszystkie) |
@@ -62,6 +63,7 @@ Serwer obsługuje `initialize`, `ping`, `tools/list`, `tools/call` i powiadomien
 | Żądanie | Kierunek | Obsługa |
 |---|---|---|
 | `initialize` | klient → proces | wysyłane przed pierwszą wiadomością; niesie `sdkMcpServers`, `systemPrompt`, `appendSystemPrompt` |
+| `hook_callback` | proces → klient | funkcja z `options.hooks[zdarzenie][].hooks`; identyfikatory `hook_1`, `hook_2`… trafiają do `initialize` jako `hooks[zdarzenie][] {matcher, hookCallbackIds, timeout}`; wynik funkcji (`decision`, `reason`, `hookSpecificOutput`, `continue`…) wraca silnikowi, wynik pusty to `{}` |
 | `can_use_tool` | proces → klient | `canUseTool`; odpowiedź `{behavior: "allow", updatedInput}` albo `{behavior: "deny", message, interrupt?}` |
 | `mcp_message` | proces → klient | `{server_name, message}` (JSON-RPC) do serwera w procesie; odpowiedź `{mcp_response}`; nieznany serwer daje błąd sterujący |
 | `interrupt`, `set_permission_mode`, `set_model` | klient → proces | metody obiektu zwracanego przez `query()`; po zakończeniu sesji zwracają błąd „already finished” |
@@ -71,7 +73,7 @@ Serwer obsługuje `initialize`, `ping`, `tools/list`, `tools/call` i powiadomien
 
 ## 4. Testy
 
-`bun test packages/agent-sdk` — 13 testów na atrapie procesu `tests/fake-cli.ts`: serwer MCP, budowa argumentów (rozpoznawanych przez `parseCliArguments` silnika), wybór uruchamiacza, komunikaty, `canUseTool`, most `mcp_message`, wejście strumieniowe, sterowanie, błędy, `maxBufferSize`, przerwanie.
+`bun test packages/agent-sdk` — 14 testów na atrapie procesu `tests/fake-cli.ts`: serwer MCP, budowa argumentów (rozpoznawanych przez `parseCliArguments` silnika), wybór uruchamiacza, komunikaty, `canUseTool`, hooki klienta, most `mcp_message`, wejście strumieniowe, sterowanie, błędy, `maxBufferSize`, przerwanie.
 
 <!-- Copyright (c) 2026 Danaco Official | Danaco Holding Group Sp. z o.o. All rights reserved. -->
 <!-- Use is subject to license terms: see the LICENSE file or https://www.danaco-group.pl -->

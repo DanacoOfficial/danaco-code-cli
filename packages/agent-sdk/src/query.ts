@@ -15,7 +15,7 @@ import { randomBytes } from "node:crypto";
 import { processEnvironment } from "@danaco-code-cli/config/environment.ts";
 import type { JsonRpcMessage, SdkMcpServer } from "./mcp.ts";
 import { buildArguments, resolveLaunch } from "./options.ts";
-import type { PermissionMode, PermissionResult, QueryOptions } from "./options.ts";
+import type { HookCallback, PermissionMode, PermissionResult, QueryOptions } from "./options.ts";
 
 /** Wiadomość użytkownika w trybie strumieniowego wejścia. */
 interface SdkUserMessage {
@@ -66,6 +66,7 @@ class QueryRun {
 
   constructor(options: QueryOptions) {
     this.#options = options;
+    this.#registerHooks();
     for (const [name, server] of Object.entries(options.mcpServers ?? {})) if ((server as { type?: string }).type === "sdk") this.#servers.set(name, server as SdkMcpServer);
   }
 
@@ -172,6 +173,30 @@ class QueryRun {
     }
   }
 
+  /** Rejestr hooków klienta według identyfikatora wywołania zwrotnego. */
+  readonly #hooks = new Map<string, HookCallback>();
+  #hookEvents: Record<string, { matcher?: string; hookCallbackIds: string[]; timeout?: number }[]> = {};
+
+  #registerHooks(): void {
+    let counter = 0;
+    for (const [event, matchers] of Object.entries(this.#options.hooks ?? {})) {
+      this.#hookEvents[event] = matchers.map((matcher) => ({
+        ...(matcher.matcher === undefined ? {} : { matcher: matcher.matcher }),
+        ...(matcher.timeout === undefined ? {} : { timeout: matcher.timeout }),
+        hookCallbackIds: matcher.hooks.map((hook) => {
+          counter += 1;
+          const id = "hook_" + String(counter);
+          this.#hooks.set(id, hook);
+          return id;
+        }),
+      }));
+    }
+  }
+
+  #hookWire(): Record<string, { matcher?: string; hookCallbackIds: string[]; timeout?: number }[]> {
+    return this.#hookEvents;
+  }
+
   async #answer(subtype: string, request: Record<string, unknown>, signal: AbortSignal): Promise<Record<string, unknown>> {
     if (subtype === "can_use_tool") {
       const input = (request["input"] ?? {}) as Record<string, unknown>;
@@ -186,6 +211,13 @@ class QueryRun {
         ...(typeof request["agent_id"] === "string" ? { agentID: request["agent_id"] } : {}),
       });
       return decision.behavior === "allow" ? { ...decision, updatedInput: decision.updatedInput ?? input } : { ...decision };
+    }
+    if (subtype === "hook_callback") {
+      const callback = this.#hooks.get(String(request["callback_id"] ?? ""));
+      if (callback === undefined) throw new Error("Unknown hook callback " + String(request["callback_id"]) + ".");
+      const toolUseId = typeof request["tool_use_id"] === "string" ? request["tool_use_id"] : undefined;
+      const output = await callback((request["input"] ?? {}) as Record<string, unknown>, toolUseId, { signal });
+      return (output ?? {}) as Record<string, unknown>;
     }
     if (subtype === "mcp_message") {
       const name = String(request["server_name"] ?? "");
@@ -224,6 +256,7 @@ class QueryRun {
       await this.request({
         subtype: "initialize",
         ...(this.#servers.size > 0 ? { sdkMcpServers: [...this.#servers.keys()] } : {}),
+        ...(this.#hooks.size > 0 ? { hooks: this.#hookWire() } : {}),
         ...(options.customSystemPrompt === undefined ? {} : { systemPrompt: [options.customSystemPrompt] }),
         ...(options.appendSystemPrompt === undefined ? {} : { appendSystemPrompt: options.appendSystemPrompt }),
       });
