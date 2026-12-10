@@ -16,6 +16,7 @@ import type { EnvSource } from "@danaco-code-cli/config/env.ts";
 import { DanacoError } from "@danaco-code-cli/shared/index.ts";
 import {
   CODE_PATHS,
+  CloudProtocolError,
   parseChannelList,
   parseChannelPoll,
   parseChannelRegistration,
@@ -404,6 +405,12 @@ class CodeApiClient {
   /** Metoda zleca ponowny przydział sesji programowi wykonawczemu. */
   async requeueRunnerSession(runnerId: string, sessionId: string, signal?: AbortSignal): Promise<unknown> {
     return (await this.#send("POST", CODE_PATHS.runnerRequeue(runnerId, sessionId), { body: {}, signal })).body;
+  }
+
+  /** Metoda wykonuje żądanie do punktów projektów graficznych bramy (`/v1/design/...`) i zwraca ciało odpowiedzi bez zmian. */
+  async designRequest(method: "GET" | "POST" | "PUT" | "DELETE", path: string, body?: unknown, signal?: AbortSignal): Promise<unknown> {
+    if (!path.startsWith("/v1/design/") && path !== "/v1/design") throw new CloudProtocolError(`ścieżka poza /v1/design: ${path}`);
+    return (await this.#send(method, path, { ...(body === undefined ? {} : { body }), ...(signal === undefined ? {} : { signal }), timeoutMs: 60000 })).body;
   }
 
   /** Metoda zgłasza urządzenie użytkownika w kanałach konta; zgłoszenie tej samej nazwy zwraca ten sam kanał. */

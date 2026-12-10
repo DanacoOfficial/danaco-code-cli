@@ -26,6 +26,8 @@ Format według [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/), w
 - Narzędzia projektów i wyzwalaczy zdalnych (`src/tools/projects`): `Projects` (wykaz, informacje, tworzenie, zmiana, usunięcie do kosza,
   dokumenty, wyszukiwanie, pamięć projektu, rutyny cron, ikona i kolor), `SendToProject`, `SendToProjectContext` oraz `RemoteTrigger`
   (webhooki z podpisem HMAC-SHA256, przebiegi i logi); serwer webhooków włącza `DANACO_CODE_CLI_TRIGGERS_LISTEN` (`docs/tools/project-tools.md`).
+- Narzędzia projektów graficznych `DesignSync` (projekty, pliki, plan zatwierdzany raz, zapisy i usunięcia w granicach planu, zasoby podglądu, raport walidacji)
+  i `ClaudeDesign` (`src/tools/design`, `docs/tools/design-tools.md`).
 - Narzędzia programów wykonawczych `self_hosted_runner_*` (dziewięć: pula, programy, sekrety bez wartości, sesje, ponowny przydział, uruchomienie lokalne, stan, metryki, dziennik),
   flaga `--health-port` polecenia `runner` z serwerem `/healthz` i `/metrics` na 127.0.0.1 oraz narzędzia `Poll`, `OfferChromeSetup` i `request_computer` (`docs/tools/runner-tools.md`).
 - Narzędzia artefaktów (`src/tools/artifacts`): `Artifact` (publikacja, wersje, edycje, odczyt, przypinanie, obserwacja, baza dokumentów), `ArtifactData`,

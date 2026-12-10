@@ -43,6 +43,7 @@ import { askConversationPorts } from "./conversation-ports.ts";
 import { autoMemoryPort, memoryTools, workspaceTools } from "../tools/workspace/index.ts";
 import type { WorkspacePorts } from "../tools/workspace/index.ts";
 import { CodeApiClient } from "../cloud/client.ts";
+import { designTools } from "../tools/design/tools.ts";
 import { hostRequestTools } from "../tools/host/requests.ts";
 import type { HostRequestPorts } from "../tools/host/requests.ts";
 import { runnerTools } from "../tools/runners/index.ts";
@@ -830,7 +831,8 @@ async function createEngine(options: EngineOptions): Promise<Engine> {
     launch: () => runnerLaunch,
     stateDirectory: () => join(dataDirectory, "runner"),
   };
-  for (const tool of [...hostRequestTools(hostRequestPorts), ...runnerTools(runnerPorts)]) {
+  const designApi = { request: (method: "GET" | "POST" | "PUT" | "DELETE", path: string, body: unknown, signal: AbortSignal) => codeApi().designRequest(method, path, body, signal) };
+  for (const tool of [...hostRequestTools(hostRequestPorts), ...runnerTools(runnerPorts), ...designTools({ gateway: () => designApi })]) {
     registry.unregister(tool.name);
     registry.register(tool);
   }
