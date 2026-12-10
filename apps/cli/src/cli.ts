@@ -53,6 +53,7 @@ import { runLogin, runLogout, runStatus } from "@danaco-code-cli/engine/auth/log
 import { runSetupToken } from "@danaco-code-cli/engine/auth/setup-token-command.ts";
 import { createBuiltinRegistry } from "@danaco-code-cli/engine/commands/index.ts";
 import { runMcpCommand, runMcpCommandAsync, defaultMcpCliDeps } from "@danaco-code-cli/engine/programs/index.ts";
+import { withMcpConfigFlags } from "@danaco-code-cli/engine/programs/mcp-keys.ts";
 import { createServeRuntime } from "@danaco-code-cli/engine/programs/serve-runtime.ts";
 import { runAccessKeyCommand } from "@danaco-code-cli/engine/auth/access-key-command.ts";
 import { runSshMode } from "@danaco-code-cli/engine/ssh-session/mode.ts";
@@ -218,7 +219,7 @@ function withSessionFlags(env: EnvSource, options: CliOptions): EnvSource {
   const base = options.systemPrompt ?? readEngineKeys(env).systemPrompt;
   const prompt = options.appendSystemPrompt !== undefined && options.appendSystemPrompt !== "" ? `${base}\n\n${options.appendSystemPrompt}` : options.systemPrompt;
   return {
-    ...env,
+    ...withMcpConfigFlags(env, options.mcpConfig, options.strictMcpConfig),
     ...(options.maxTurns !== undefined ? { DANACO_CODE_CLI_ENGINE_MAX_TURNS: options.maxTurns } : {}),
     ...(prompt !== undefined ? { DANACO_CODE_CLI_ENGINE_SYSTEM_PROMPT: prompt } : {}),
   };
@@ -489,7 +490,7 @@ async function serviceMode(
     return 1;
   }
   const cwd = process.cwd();
-  const effectiveEnv = withLegacyEnv(resolveSettings(env, readSettingsFile, cwd, userConfigDirectory(env)));
+  const effectiveEnv = withMcpConfigFlags(withLegacyEnv(resolveSettings(env, readSettingsFile, cwd, userConfigDirectory(env))), options.mcpConfig, options.strictMcpConfig);
   const plan = planLaunch(options, effectiveEnv, cwd, false, options.print);
   if (plan.kind !== "open") {
     const message = plan.kind === "refuse" ? plan.message : NOTHING_TO_RESUME;

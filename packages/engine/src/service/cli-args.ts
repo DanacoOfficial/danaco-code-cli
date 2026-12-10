@@ -51,7 +51,9 @@ interface CliOptions {
   addDirs: string[];
   allowedTools: string[];
   disallowedTools: string[];
-  mcpConfig: string | undefined;
+  /** Pole zawiera wartości flag `--mcp-config` (ścieżki plików albo teksty JSON) w kolejności podania. */
+  mcpConfig: string[];
+  strictMcpConfig: boolean;
   tools: string | undefined;
   style: string | undefined;
   socket: string | undefined;
@@ -60,7 +62,7 @@ interface CliOptions {
   unknown: string[];
 }
 
-type ListKey = "addDirs" | "allowedTools" | "disallowedTools";
+type ListKey = "addDirs" | "allowedTools" | "disallowedTools" | "mcpConfig";
 
 type PermissionFlags = Pick<GateHost, "cli" | "addDirectories" | "settingsFlag" | "managedSettingsFlag">;
 
@@ -71,6 +73,7 @@ const LIST_FLAGS: Record<string, ListKey> = {
   "--allowed-tools": "allowedTools",
   "--disallowedTools": "disallowedTools",
   "--disallowed-tools": "disallowedTools",
+  "--mcp-config": "mcpConfig",
 };
 
 /** Ta mapa zawiera flagi z wartością w osobnym argumencie albo po znaku równości. */
@@ -87,7 +90,6 @@ const VALUE_FLAGS: Record<string, keyof CliOptions> = {
   "--system-prompt": "systemPrompt",
   "--managed-settings": "managedSettings",
   "--settings": "settings",
-  "--mcp-config": "mcpConfig",
   "--tools": "tools",
   "--style": "style",
   "--socket": "socket",
@@ -112,7 +114,6 @@ const ACCEPTED_BOOLEAN_FLAGS: ReadonlySet<string> = new Set([
   "--include-hook-events",
   "--await-initialize",
   "--session-mirror",
-  "--strict-mcp-config",
   "--sdk",
 ]);
 
@@ -132,6 +133,7 @@ const BOOLEAN_FLAGS: Record<string, keyof CliOptions> = {
   "--fork-session": "forkSession",
   "--reply-on-resume": "replyOnResume",
   "--no-session-persistence": "noSessionPersistence",
+  "--strict-mcp-config": "strictMcpConfig",
 };
 
 const RESUME_FLAGS: ReadonlySet<string> = new Set(["--resume", "-r"]);
@@ -184,7 +186,8 @@ function emptyOptions(): CliOptions {
     addDirs: [],
     allowedTools: [],
     disallowedTools: [],
-    mcpConfig: undefined,
+    mcpConfig: [],
+    strictMcpConfig: false,
     tools: undefined,
     style: undefined,
     socket: undefined,
@@ -225,7 +228,7 @@ function readList(options: CliOptions, key: ListKey, argv: readonly string[], in
   const next = argv[index + 1];
   const separate = inline === undefined && next !== undefined && !next.startsWith("-");
   const value = inline ?? (separate ? next : undefined);
-  if (value !== undefined && value !== "") options[key].push(...(key === "addDirs" ? [value] : splitRules(value)));
+  if (value !== undefined && value !== "") options[key].push(...(key === "addDirs" || key === "mcpConfig" ? [value] : splitRules(value)));
   return separate ? index + 1 : index;
 }
 

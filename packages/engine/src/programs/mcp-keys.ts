@@ -30,6 +30,10 @@ const PROGRAMS_MCP = defineGroup("PROGRAMS", {
   BUILTIN_SERVERS: { kind: "list", fallback: [] },
   PROXY_URL: { kind: "optional" },
   SERVE_ALLOW: { kind: "list", fallback: ["read"] },
+  // Konfiguracje serwerów z flagi --mcp-config: tablica JSON ścieżek plików albo tekstów JSON; ustawia je CLI.
+  FLAG_CONFIGS: { kind: "string", fallback: "" },
+  // Flaga --strict-mcp-config: sesja używa wyłącznie serwerów z FLAG_CONFIGS.
+  STRICT_CONFIG: { kind: "boolean", fallback: false },
 });
 
 /**
@@ -68,7 +72,43 @@ function readProgramsOauth(env: EnvSource): ProgramsOauthSettings {
   return readGroup(PROGRAMS_OAUTH, env);
 }
 
-export { PROGRAMS_MCP, PROGRAMS_OAUTH, readProgramsMcp, readProgramsOauth };
+/**
+ * Odczytuje konfiguracje serwerów podane flagą `--mcp-config`. Każda pozycja to ścieżka pliku albo tekst JSON;
+ * wartość niebędąca tablicą tekstów JSON daje pustą listę.
+ *
+ * @param env Źródło zmiennych środowiskowych.
+ * @returns Lista ścieżek plików i tekstów JSON w kolejności flag.
+ */
+function flagConfigs(env: EnvSource): string[] {
+  const raw = readProgramsMcp(env).FLAG_CONFIGS;
+  if (raw.trim() === "") return [];
+  try {
+    const parsed: unknown = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed.filter((item): item is string => typeof item === "string" && item.trim() !== "") : [];
+  } catch {
+    return [];
+  }
+}
+
+/**
+ * Przenosi flagi `--mcp-config` i `--strict-mcp-config` do zmiennych grupy PROGRAMS, które czyta sesja (także sesja
+ * w procesie potomnym). Bez flag środowisko wraca bez zmian.
+ *
+ * @param env Źródło zmiennych środowiskowych.
+ * @param configs Wartości flag `--mcp-config` w kolejności podania.
+ * @param strict Prawda, gdy podano `--strict-mcp-config`.
+ * @returns Środowisko z ustawionymi zmiennymi flag.
+ */
+function withMcpConfigFlags(env: EnvSource, configs: readonly string[], strict: boolean): EnvSource {
+  if (configs.length === 0 && !strict) return env;
+  return {
+    ...env,
+    ...(configs.length > 0 ? { DANACO_CODE_CLI_PROGRAMS_FLAG_CONFIGS: JSON.stringify(configs) } : {}),
+    ...(strict ? { DANACO_CODE_CLI_PROGRAMS_STRICT_CONFIG: "true" } : {}),
+  };
+}
+
+export { PROGRAMS_MCP, PROGRAMS_OAUTH, flagConfigs, readProgramsMcp, readProgramsOauth, withMcpConfigFlags };
 export type { ProgramsMcpSettings, ProgramsOauthSettings };
 
 // Copyright (c) 2026 Danaco Official | Danaco Holding Group Sp. z o.o. All rights reserved.

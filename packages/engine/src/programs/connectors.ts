@@ -19,7 +19,7 @@ import type { Clock, Result } from "@danaco-code-cli/shared/index.ts";
 import { PROGRAMS } from "./keys.ts";
 import { StdioMcpConnection } from "./stdio-client.ts";
 import type { StdioServer } from "./stdio-client.ts";
-import { discoverServers, parseServerSpec } from "./config-discovery.ts";
+import { discoverServers, parseServerSpec, strictFlagConfig } from "./config-discovery.ts";
 import { openApprovalStore } from "./scopes.ts";
 import { buildPolicyContext, selectServers } from "./policy.ts";
 import { buildTransportLimits } from "./limits.ts";
@@ -327,21 +327,27 @@ function registerServerRequests(client: McpClient, name: string, options: Connec
   if (options.roots !== undefined) registerRoots(client, { serverName: name, roots: options.roots });
 }
 
-/** Zbiera specyfikacje serwerów: pojedynczy plik połączeń (stdio), odkrywanie projektu i serwery pluginów. */
+/**
+ * Zbiera specyfikacje serwerów: pojedynczy plik połączeń (stdio), odkrywanie (użytkownik, projekt, flaga
+ * `--mcp-config`) i serwery pluginów. Przy `--strict-mcp-config` zostają wyłącznie serwery z flagi `--mcp-config`.
+ */
 function collectSpecs(env: EnvSource, configPath: string | undefined, options: ConnectOptions): { specs: Map<string, TransportSpec>; failures: Record<string, string> } {
   const specs = new Map<string, TransportSpec>();
   const failures: Record<string, string> = {};
-  if (configPath !== undefined) {
+  const strict = strictFlagConfig(env);
+  if (configPath !== undefined && !strict) {
     const read = readServersSafe(configPath);
     if (read.error !== undefined) failures[configPath] = read.error;
     for (const [name, server] of Object.entries(read.servers)) specs.set(name, { kind: "stdio", command: server.command, args: server.args ?? [], env: server.env ?? {}, ...(server.cwd !== undefined ? { cwd: server.cwd } : {}) });
   }
   if (options.cwd !== undefined) {
     const discovery = discoverServers({ cwd: options.cwd, env });
+    // Błędy konfiguracji z flagi --mcp-config trafiają do wykazu niepowodzeń, żeby użytkownik je zobaczył.
+    for (const issue of discovery.errors) if (issue.scope === "local") failures[issue.name] = issue.message;
     const context = buildPolicyContext(env, openApprovalStore(env), options.cwd);
     for (const server of selectServers(discovery, context).load) if (!specs.has(server.name)) specs.set(server.name, server.spec);
   }
-  for (const [name, raw] of Object.entries(options.pluginServers ?? {})) {
+  for (const [name, raw] of Object.entries(strict ? {} : (options.pluginServers ?? {}))) {
     const parsed = parseServerSpec(raw);
     if (!parsed.ok) failures[name] = parsed.error;
     else if (!specs.has(name)) specs.set(name, parsed.value);
