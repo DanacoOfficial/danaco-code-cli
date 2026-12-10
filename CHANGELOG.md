@@ -48,6 +48,8 @@ Format według [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/), w
 
 - Flagi `--dangerously-skip-permissions` (tryb `bypassPermissions`) i `--system-prompt`; `--append-system-prompt` i `--max-turns` działają także
   w sesji interaktywnej i trybie wydruku.
+- Ustawienie `DANACO_CODE_CLI_ENGINE_TOOL_PROMPT`: instrukcja obsługi narzędzi jest osobną funkcją silnika, dokładaną zawsze za
+  promptem systemowym; `--system-prompt` zastępuje i `--append-system-prompt` uzupełnia wyłącznie prompt systemowy silnika.
 - `danaco-code --help` wymienia flagi sesji, uprawnień, katalogów, ustawień i trybu wydruku.
 
 ### Removed

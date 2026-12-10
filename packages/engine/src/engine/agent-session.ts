@@ -375,6 +375,14 @@ function styledSystemBase(keys: EngineKeys, style: OutputStyle | null): string {
   return composeStyledSystem(keys.systemPrompt, style);
 }
 
+/**
+ * Dokłada instrukcję obsługi narzędzi za promptem systemowym. Instrukcja jest osobną funkcją silnika: prompt
+ * systemowy zastępuje flaga --system-prompt, a instrukcja narzędzi zostaje zawsze; pusta instrukcja nie dodaje sekcji.
+ */
+function withToolPrompt(base: string, toolPrompt: string): string {
+  return toolPrompt.trim() === "" ? base : `${base}\n\n${toolPrompt}`;
+}
+
 /** Aktywny styl odpowiedzi wraz z jego nazwą kanoniczną i komunikatem o nieznanej nazwie przy starcie sesji. */
 interface ChosenOutputStyle {
   name: string;
@@ -792,7 +800,7 @@ async function createEngine(options: EngineOptions): Promise<Engine> {
   const turnRequest = () => ({
     model,
     maxTokens: keys.maxTokens,
-    system: systemPrompt({ ...keys, systemPrompt: withStartCatalog(styledSystemBase(keys, outputStyle), toolCatalog) }, options.cwd, segmentTexts(instructions.segments()), cacheKeys.boundaryMarker),
+    system: systemPrompt({ ...keys, systemPrompt: withStartCatalog(withToolPrompt(styledSystemBase(keys, outputStyle), keys.toolPrompt), toolCatalog) }, options.cwd, segmentTexts(instructions.segments()), cacheKeys.boundaryMarker),
     tools: catalogWire(wireTools(registry), toolCatalog),
   });
   const requestBase = (signal: AbortSignal): RequestBase => ({
@@ -993,7 +1001,7 @@ async function createEngine(options: EngineOptions): Promise<Engine> {
   };
 }
 
-export { createEngine, styledSystemBase, systemPrompt };
+export { createEngine, styledSystemBase, systemPrompt, withToolPrompt };
 export type { Engine, EngineOptions, PermissionFn, SessionContext };
 
 // Copyright (c) 2026 Danaco Official | Danaco Holding Group Sp. z o.o. All rights reserved.

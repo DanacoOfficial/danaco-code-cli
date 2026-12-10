@@ -73,7 +73,7 @@ Dawne porty narzędzi (`src/tools/files`, `shell`, `git`, `lsp`, `web`, `cron`, 
 4. Wynik w kontekście ma domyślnie do 1000 znaków. Pełny wynik leży w pliku `<DANACO_SESSION>/native/results/work-N.txt`. Parametr wywołania `max_chars` zmienia limit jednego wywołania w granicach `DANACO_CODE_CLI_TOOLS_CORE_RESULT_LIMIT_MAX`.
 5. Rodzaje zdarzeń doręczeń: `result` (wynik), `timer` (stan zadania długiego), `status` (notatka o postępie), `notice` (powiadomienie narzędzia, na przykład `Monitor`), `operator` (wiadomość Operatora), `definition` (schemat i skill narzędzia).
 
-Domyślna konfiguracja systemowa Code CLI (zmienna `DANACO_CODE_CLI_ENGINE_SYSTEM_PROMPT`, wartość domyślna w `src/engine/keys.ts` i `src/config/registry-data.ts`) opisuje ten model pracy: wywołanie wraca natychmiast z `work-N`, wynik przychodzi sam, nie należy odpytywać ani czekać, wynik ma do 1000 znaków, a pełny leży w pliku w katalogu sesji.
+Instrukcja obsługi narzędzi (zmienna `DANACO_CODE_CLI_ENGINE_TOOL_PROMPT`, wartość domyślna w `packages/engine/src/engine/keys.ts` i `packages/config/src/registry-data.ts`) jest osobną funkcją silnika, niezależną od promptu systemowego (`DANACO_CODE_CLI_ENGINE_SYSTEM_PROMPT`, flagi `--system-prompt` i `--append-system-prompt`). Silnik dokłada ją do każdego żądania za promptem systemowym i opisuje w niej ten model pracy: wywołanie wraca natychmiast z `work-N`, wynik przychodzi sam, nie należy odpytywać ani czekać, wynik ma do 1000 znaków, a pełny leży w pliku w katalogu sesji.
 
 ## 3. Wykaz startowy i ładowanie na żądanie
 
@@ -150,7 +150,8 @@ Polecenie `/tasks` (`src/commands/builtin/extra.ts`) bez argumentów zwraca efek
 |---|---|---|
 | `DANACO_SESSION` | katalog sesji Code CLI (ustawia `src/tools/native-adapter/session.ts`) | katalog sesji; wszystkie pliki narzędzi leżą w `<DANACO_SESSION>/native` |
 | `DANACO_TOOLS_IMPORT_SOURCE` | katalog `native` repozytorium `danaco-code-mcp` | katalog źródła dla `scripts/tools-import.ts` |
-| `DANACO_CODE_CLI_ENGINE_SYSTEM_PROMPT` | tekst z punktu 2 | bazowa konfiguracja systemowa wysyłana do modelu |
+| `DANACO_CODE_CLI_ENGINE_SYSTEM_PROMPT` | opis roli Danaco Agent | prompt systemowy silnika; zastępuje go `--system-prompt`, a `--append-system-prompt` dopisuje tekst na końcu |
+| `DANACO_CODE_CLI_ENGINE_TOOL_PROMPT` | tekst z punktu 2 | instrukcja obsługi narzędzi, dokładana zawsze za promptem systemowym |
 | `DANACO_CODE_CLI_TOOLS_CORE_RESULT_LIMIT` | 1000 | limit znaków wyniku w kontekście |
 | `DANACO_CODE_CLI_TOOLS_CORE_RESULT_LIMIT_MAX` | 200000 | górna granica limitu jednego wywołania (`max_chars`) |
 | `DANACO_CODE_CLI_TOOLS_CORE_WORK_PARALLEL` | 8 | liczba zadań działających jednocześnie |

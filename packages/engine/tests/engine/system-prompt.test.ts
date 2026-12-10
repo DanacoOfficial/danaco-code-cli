@@ -11,7 +11,7 @@
 
 import { expect, test } from "bun:test";
 import { parseSystemPrompt } from "@danaco-code-cli/engine/cache/system-blocks.ts";
-import { readEngineKeys, styledSystemBase, systemPrompt } from "@danaco-code-cli/engine/engine/index.ts";
+import { readEngineKeys, styledSystemBase, systemPrompt, withToolPrompt } from "@danaco-code-cli/engine/engine/index.ts";
 import { instructionSegments, mergeInstructions, segmentTexts } from "@danaco-code-cli/engine/memory/index.ts";
 import type { InstructionFile, InstructionType } from "@danaco-code-cli/engine/memory/index.ts";
 import type { OutputStyle } from "@danaco-code-cli/engine/output-styles/styles.ts";
@@ -74,6 +74,15 @@ test("the styled base becomes the stable part ahead of the boundary marker", () 
   const stable = styledSystemBase(keys, style({ name: "Keep", keepCodingInstructions: true }));
   const parsed = parseSystemPrompt(systemPrompt({ ...keys, systemPrompt: stable }, "/work", "", MARKER), MARKER);
   expect(parsed.parts).toEqual([stable, MARKER, DYNAMIC]);
+});
+
+test("the tool instruction is a separate engine key that a replaced system prompt keeps", () => {
+  expect(keys.systemPrompt).not.toContain("work-N");
+  expect(keys.toolPrompt).toContain("work-N");
+  const replaced = readEngineKeys({ DANACO_CODE_CLI_ENGINE_SYSTEM_PROMPT: "Odpowiadaj krótko." });
+  expect(replaced.toolPrompt).toBe(keys.toolPrompt);
+  expect(withToolPrompt(replaced.systemPrompt, replaced.toolPrompt)).toBe(`Odpowiadaj krótko.\n\n${keys.toolPrompt}`);
+  expect(withToolPrompt("Odpowiadaj krótko.", "  ")).toBe("Odpowiadaj krótko.");
 });
 
 // Copyright (c) 2026 Danaco Official | Danaco Holding Group Sp. z o.o. All rights reserved.
