@@ -8993,6 +8993,18 @@ const REGISTRY_ENTRIES: readonly RegistryEntry[] = [
     execution: "brak",
   },
   {
+    name: "DANACO_CODE_CLI_TRIGGERS_LISTEN",
+    kind: "string",
+    fallback: "",
+    tab: "Code CLI / Wyzwalacze zdalne",
+    program: "danaco-code-cli",
+    description:
+      "Adres nasłuchu serwera webhooków wyzwalaczy zdalnych w postaci host:port (na przykład 127.0.0.1:8787). Pusta wartość wyłącza serwer. Żądanie POST /triggers/<nazwa> z podpisem HMAC-SHA256 doręcza polecenie wyzwalacza do skrzynki bieżącej sesji.",
+    effect:
+      "Zmiana obowiązuje od następnego uruchomienia sesji. Adres zajęty albo niepoprawny jest zgłaszany w sesji, a serwer nie startuje.",
+    execution: "brak",
+  },
+  {
     name: "DANACO_CODE_CLI_TRUSTED_BIN_DIRS",
     kind: "list",
     fallback: ["/usr/local/sbin", "/usr/local/bin"],

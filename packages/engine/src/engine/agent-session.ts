@@ -42,6 +42,9 @@ import type { ConversationPorts } from "../tools/conversation/index.ts";
 import { askConversationPorts } from "./conversation-ports.ts";
 import { autoMemoryPort, memoryTools, workspaceTools } from "../tools/workspace/index.ts";
 import type { WorkspacePorts } from "../tools/workspace/index.ts";
+import { TriggerStore, projectAndTriggerTools, startTriggerServer } from "../tools/projects/index.ts";
+import type { ProjectPorts, TriggerDispatch, TriggerPorts, TriggerServer } from "../tools/projects/index.ts";
+import { CONVERSATION_AREA, postInbox } from "../tools/conversation/index.ts";
 import type { PlanController } from "../tools/plan/index.ts";
 import { extractionPrompt } from "../tools/native-adapter/prototype-fields.ts";
 import type { FetchExtractor } from "../tools/native-adapter/prototype-fields.ts";
@@ -772,6 +775,30 @@ async function createEngine(options: EngineOptions): Promise<Engine> {
     registry.unregister(tool.name);
     registry.register(tool);
   }
+  // Projekty i wyzwalacze zdalne leżą w katalogu danych konta; doręczony wyzwalacz trafia do skrzynki sesji
+  // i jako zdarzenie `notice` do kontekstu modelu, co budzi sesję bezczynną.
+  const dataDirectory = resolvePlatformPaths({ env: options.env, homeDir: home }).dataHome;
+  const triggerStore = new TriggerStore(join(dataDirectory, "triggers"));
+  const dispatchTrigger: TriggerDispatch = (trigger, _run, payload) => {
+    const text = trigger.prompt + (payload.trim() === "" ? "" : "\n\nŁadunek:\n" + payload);
+    const entry = postInbox(session.dir, { kind: "notification", from: "trigger:" + trigger.name, title: trigger.name, text, files: [] });
+    native.deliver({ type: "notice", id: entry, tool: "RemoteTrigger", command: null, at: Date.now(), text: "Wyzwalacz " + trigger.name + ":\n" + text, topic: "trigger:" + trigger.name, chars: text.length, omitted: 0, noticePath: join(session.dir, CONVERSATION_AREA, "inbox.jsonl") });
+  };
+  const triggersListen = (options.env["DANACO_CODE_CLI_TRIGGERS_LISTEN"] ?? "").trim();
+  let triggerServer: TriggerServer | undefined;
+  if (triggersListen !== "") {
+    try {
+      triggerServer = startTriggerServer(triggersListen, triggerStore, dispatchTrigger);
+    } catch (failure) {
+      notify("Serwer wyzwalaczy nie wystartował: " + (failure instanceof Error ? failure.message : String(failure)));
+    }
+  }
+  const projectPorts: ProjectPorts = { root: () => join(dataDirectory, "projects") };
+  const triggerPorts: TriggerPorts = { root: () => triggerStore.root, dispatch: dispatchTrigger, baseUrl: () => triggerServer?.url };
+  for (const tool of projectAndTriggerTools(projectPorts, triggerPorts)) {
+    registry.unregister(tool.name);
+    registry.register(tool);
+  }
   const cacheInspector = createCacheInspector({ keys: cacheKeys, planner: cachePlanner.name, file: () => join(session.dir, SNAPSHOT_FILE) });
   const contextManagement = createContextManagement({
     env: options.env,
@@ -1020,6 +1047,7 @@ async function createEngine(options: EngineOptions): Promise<Engine> {
     turns: () => driver.turns(),
     memory,
     async close(reason) {
+      triggerServer?.stop();
       await memory.close(options.entrypoint !== "terminal");
       disconnectOperator();
       compactor.close();
