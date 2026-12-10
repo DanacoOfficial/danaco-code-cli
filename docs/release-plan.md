@@ -3,14 +3,14 @@
 <!-- https://github.com/DanacoOfficial | support@danaco-group.pl -->
 <!-- -->
 <!-- Module:           docs/release-plan.md -->
-<!-- Responsibility:   Określa zakres wydania 1.0.0 Danaco Code, stan wyjściowy, wymagania blokujące publikację, kolejne prace z kryteriami odbioru oraz otwarte decyzje. -->
+<!-- Responsibility:   Określa zakres wydania 1.1.1 Danaco Code, stan wyjściowy, wymagania blokujące publikację, kolejne prace z kryteriami odbioru oraz otwarte decyzje. -->
 <!-- Dependencies:     none -->
 <!-- Author:           Danaco Official -->
 <!-- Version:          1.1.0 -->
 <!-- License:          see the LICENSE file or https://www.danaco-group.pl -->
 
 <!--
-Dokument:         Plan wydania 1.0.0
+Dokument:         Plan wydania 1.1.1
 Odpowiedzialność: Dokument określa zakres pierwszego wydania publicznego Danaco Code (Code CLI, aplikacja CLI, aplikacja desktop, elementy chmury Danaco), stan wyjściowy repozytorium, wymagania blokujące publikację, prace w kolejności wykonania wraz z kryteriami odbioru oraz decyzje pozostające do podjęcia.
 Zależności:       Moduły packages/engine/src/api/endpoint.ts, packages/engine/src/cloud/endpoint.ts, packages/engine/src/components/distribution.ts, apps/cli/src/terminal/slash.ts, apps/desktop, tools/build oraz test tests/integration/pending/pending.test.ts.
 Autor:            Danaco Official — Danaco Agent
@@ -18,21 +18,24 @@ Wersja:           1.1.0
 Licencja:         własnościowa (© Danaco Holding Group Sp. z o.o.)
 -->
 
-# Plan wydania 1.0.0
+# Plan wydania 1.1.1
 
 Dokument określa zakres pierwszego wydania publicznego Danaco Code i wszystkie prace konieczne do jego publikacji.
 Każda praca ma kryterium odbioru; wydanie następuje po spełnieniu wszystkich kryteriów z sekcji 4.
 
-## 1. Zakres wydania 1.0.0
+## 1. Zakres wydania 1.1.1
 
 | Pozycja | Ustalenie |
 |---|---|
 | Składniki | Code CLI (`packages/`), aplikacja CLI (`apps/cli`), aplikacja desktop (`apps/desktop`) |
-| Systemy | Linux x64 i Windows x64; plik wykonywalny, paczki komponentów i instalator desktop dla obu systemów; pozostałe systemy i architektury poza zakresem 1.0.0, decyzja o nich zapada po wydaniu |
+| Systemy | Linux x64 i Windows x64; plik wykonywalny, paczki komponentów i instalator desktop dla obu systemów; pozostałe systemy i architektury poza zakresem 1.1.1, decyzja o nich zapada po wydaniu |
 | Chmura Danaco | w zakresie: Danaco Environments (`/v1/code/environments`, `/v1/code/sessions`), program wykonawczy na maszynach Danaco (`/v1/code/runners`), kanały (`/v1/code/channels`), sterowanie zdalne i klient na telefon |
 | Brama danaco-code | osobny projekt poza tym repozytorium; to repozytorium obejmuje wyłącznie Code CLI SDK/CLI i aplikacje, korzysta z bramy przez umowę interfejsu z `docs/api-address.md`, a katalog `services/` pozostaje pusty |
 | Okna oceniające `subcor` i `subver` | domyślnie włączone; konfigurowalne przez użytkownika: włączenie, sposób uruchamiania i częstotliwość ocen |
 | Nazwy modeli | użytkownik widzi wyłącznie oznaczenia modeli Danaco; oznaczenia modeli dostawcy nie występują w wyjściu terminala, protokole usługi, zdarzeniach, plikach sesji ani komunikatach błędów |
+| Język komunikatów | angielski domyślnie, polski obsługiwany; komunikaty jako klucze katalogów `packages/i18n/messages/en.json` i `pl.json`; wybór: `DANACO_CODE_CLI_LANGUAGE`, ustawienie `language`, `LC_ALL`, `LC_MESSAGES`, `LANG` |
+| Zmienne środowiska | wyłącznie `DANACO_CODE_CLI_*`; warstwa zgodności z nazwami innych produktów (`vendor-variables.ts`, `withLegacyEnv`) usunięta |
+| Zgodność funkcji silnika | szablony agentów, tool runner i strumieniowanie w SDK, liczenie tokenów, wtyczki i mody z hookami wywołań narzędzi, testy całościowe w przeglądarce, skille wbudowane, synchronizacja systemu projektowego, zespół kontekstów i rozszerzony tryb planu (sekcja 4.10) |
 
 ## 2. Stan wyjściowy
 
@@ -72,6 +75,9 @@ Okno aplikacji desktop nawiązuje połączenie z Code CLI i pokazuje wersję Cod
 - Wymuszenie wersji `adm-zip` co najmniej 0.6.1 polem `overrides` w `package.json`.
 - Podniesienie `@types/bun` do 1.4.5.
 - Przegląd 31 trafień gitleaks; fałszywe trafienia trafiają do `.gitleaksignore` z uzasadnieniem.
+- Wartość domyślna adresu wydań (`DANACO_RELEASES_URL`) wskazuje punkt dystrybucji Danaco zamiast adresu innego producenta.
+- Komunikat braku adresu interfejsu (`API_URL_MISSING_MESSAGE`) bez dopisku „do dokończenia”.
+- Usunięcie warstwy zgodności zmiennych środowiska (`packages/config/src/vendor-variables.ts`, `withLegacyEnv`).
 - Wartość domyślna `DANACO_CODE_CLI_RELEASE_REPO` zgodna z organizacją `DanacoOfficial` (`tools/build/release.ts`, `docs/self-update.md`, `tests/integration/scripts/release.test.ts`).
 - Opis pola `Version` w `docs/conventions/licensing.md` zgodny z nagłówkami plików (wersja bez daty).
 
@@ -82,7 +88,7 @@ Kryterium odbioru: `bun audit` bez podatności o wadze high i critical, gitleaks
 | Usterka | Miejsce | Wymagany stan |
 |---|---|---|
 | `/cost`, `/recap`, `/usage` pokazują koszt 0 i 0 tur; wykaz modeli jest pusty | `apps/cli/src/terminal/slash.ts` (pola `costUsd`, `turns`, `models`, `protocolVersion`, `hooks`) | wartości z księgi kosztów i stanu sesji |
-| Komunikaty po angielsku | `apps/cli/src/cli.ts` (baner startowy), `packages/engine/src/programs/cli.ts` (wykaz i błędy podkomend `mcp`), `apps/cli/src/terminal/slash.ts` (zmiana trybu uprawnień) | wszystkie komunikaty dla użytkownika po polsku |
+| Komunikaty jako literały w kodzie | `apps/*/src`, `packages/*/src` | każdy komunikat dla użytkownika jako klucz katalogów `en` i `pl`; reguła standardu repozytorium odrzuca literał komunikatu |
 | Baner wskazuje `/login` także zalogowanemu użytkownikowi | `apps/cli/src/cli.ts` | baner zależny od stanu poświadczenia |
 | `mcp --help` kończy się błędem, `login --help` zwraca kod 2 | `packages/engine/src/programs/cli.ts`, obsługa poleceń logowania | opis użycia i kod 0 dla `--help` każdej podkomendy |
 | Nieznane polecenie, na przykład `danaco-code doctor`, trafia do modelu jako wiadomość | `apps/cli/src/cli.ts` | podpowiedź najbliższej podkomendy przed wysłaniem do modelu |
@@ -91,7 +97,7 @@ Kryterium odbioru: `bun audit` bez podatności o wadze high i critical, gitleaks
 | Obsługa klawisza Escape poprzedzającego tekst | `apps/cli/src/terminal/terminal-prompt.ts` | pierwszy znak tekstu nie ginie; próba w rzeczywistym terminalu Linux i Windows |
 | Każda tura wysyła trzy żądania `/v1/messages` (sesja, `subcor`, `subver`) | konfiguracja okien oceniających | ustawienia włączenia, sposobu uruchamiania i częstotliwości ocen, opisane w wykazie zmiennych i w `/config` |
 
-Kryterium odbioru: test sesji terminalowej w pseudoterminalu dla każdej pozycji tabeli; próba całościowa na lokalnej usłudze zgodnej z umową interfejsu bez komunikatów po angielsku.
+Kryterium odbioru: test sesji terminalowej w pseudoterminalu dla każdej pozycji tabeli; próba całościowa na lokalnej usłudze zgodnej z umową interfejsu w języku angielskim i polskim bez komunikatów spoza katalogów.
 
 ### 4.3. Połączenie z bramą danaco-code
 
@@ -118,7 +124,7 @@ Kryterium odbioru: test czystej maszyny przechodzi na rzeczywistym punkcie dystr
 - Rozmowa z modelem ze strumieniowaniem odpowiedzi i widokiem wywołań narzędzi.
 - Wybór katalogu roboczego, trybu wykonania i hosta SSH (pole `execution` żądania `initialize`, żądanie `list_ssh_hosts`).
 - Zatwierdzanie działań według trybu uprawnień, ustawienia, logowanie i stan konta.
-- Polskie menu okna w miejsce domyślnego menu Electrona, ikona i identyfikacja wizualna Danaco.
+- Menu okna w języku komunikatów (angielski, polski) w miejsce domyślnego menu Electrona, ikona i identyfikacja wizualna Danaco.
 - Pakiet `electron` jako zależność, instalatory Linux i Windows z podpisem, automatyczne aktualizacje.
 
 Kryterium odbioru: testy całościowe okna w przeglądarce bez interfejsu z porównaniem zrzutów ekranu, kontrola dostępności według WCAG 2.2 AA, pozycja „aplikacja okienkowa nie wysyła jeszcze wyboru trybu i hosta SSH” znika z wykazu „do dokończenia”.
@@ -143,16 +149,30 @@ Kryterium odbioru: raport pokrycia `bun test` spełnia progi.
 - `NOTICE` z wykazem: pdfium, node-av-lgpl (LGPL), onnxruntime, sherpa-onnx, tesseract.js, ripgrep, modele PP-OCR, Tesseract, Parakeet TDT, Real-ESRGAN, głosy Piper, Electron; teksty licencji przy składnikach.
 - Ocena zgodności dystrybucji składnika na licencji LGPL oraz licencji modeli głosów.
 - Umowa licencyjna użytkownika, polityka prywatności i opis telemetrii.
-- Przewodnik użytkownika: instalacja, logowanie, pierwsza sesja, aplikacja desktop, chmura Danaco, sterowanie zdalne.
+- Przewodnik użytkownika w `docs/user/en` i `docs/user/pl`: instalacja, logowanie, pierwsza sesja, aplikacja desktop, chmura Danaco, sterowanie zdalne.
 
 Kryterium odbioru: przegląd prawny zakończony bez zastrzeżeń; przewodnik pozwala nowemu użytkownikowi przejść instalację i pierwszą sesję bez innych materiałów.
 
 ### 4.9. Wydanie
 
 - Wydanie kandydujące na kanale `beta`, próby akceptacyjne na Linux x64 i Windows x64.
-- Przeniesienie na kanał `stable`: plik `SHA256SUMS`, podpisany manifest, notatki wydania, sekcja `## [1.0.0]` w `CHANGELOG.md`.
+- Przeniesienie na kanał `stable`: plik `SHA256SUMS`, podpisany manifest, notatki wydania, sekcja `## [1.1.1]` w `CHANGELOG.md`.
 
 Kryterium odbioru: instalacja od zera, logowanie, sesja lokalna, sesja w chmurze, sterowanie zdalne i aktualizacja przechodzą na czystych maszynach Linux x64 i Windows x64.
+
+### 4.10. Zgodność funkcji silnika
+
+| Moduł | Zakres | Pakiet |
+|---|---|---|
+| Szablony agentów | plik `agent.md` z nagłówkiem (model, wysiłek, przepływy wieloagentowe, zestaw narzędzi), `environment.yaml` (sieć, dozwolone hosty), `session.yaml` (budżet, wiadomości startowe), przebiegi fazowe z limitem czasu | `packages/engine`, `packages/sdk` |
+| SDK | tool runner z pętlą do zakończenia i limitem iteracji, strumieniowanie zdarzeń z akumulacją wiadomości, liczenie tokenów wiadomości | `packages/sdk` |
+| Wtyczki i mody | rejestracja `register(on)`, hook `tool.call` jako łańcuch pośredników z odmową, panele, pasek, linia stanu, powiadomienia, polecenia ukośnikowe, stan interfejsu oparty na atomach | `packages/engine`, `packages/tui`, `packages/web-ui` |
+| Testy całościowe w przeglądarce | specyfikacje Markdown w `.danaco-test/specs/`, runner w tle z raportem `report.html`, logowanie konta testowego z zapisem sesji, kontrola wywołań narzędzi przeglądarki, zatrzymanie procesów po wyjściu rodzica | `packages/engine` |
+| Skille wbudowane | `run` i generator `run-<unit>` (tmux, serwer, przeglądarka), `verify`, projektowanie i diagramy artefaktów, wizualizacja danych z walidatorem palet, przewodnik konfiguracji, tworzenie wtyczek | `packages/engine` |
+| Synchronizacja systemu projektowego | `/design-sync`: adaptery pakietu i Storybook, rozwiązywanie importów podglądów, wspólne receptury skrótów, różnica z projektem zdalnym, ponowna synchronizacja z werdyktem | `packages/web-ui`, `apps/cli` |
+| Zespół kontekstów i tryb planu | `spawnContext`, `releaseContext`, `listContexts` ze stanem i kosztem; plan z równoległymi agentami eksploracji i agentem krytyki | `packages/engine` |
+
+Kryterium odbioru: każdy moduł ma testy jednostkowe i test całościowy, komunikaty z katalogów `en` i `pl`, opis w dokumentacji użytkownika.
 
 ## 5. Kolejność prac
 
@@ -164,7 +184,7 @@ równolegle. Przegląd prawny (4.8) kończy się przed wydaniem kandydującym.
 | Decyzja | Wpływ |
 |---|---|
 | Adres publiczny bramy danaco-code i dostęp do bramy testowej, dostarczane przez projekt bramy | prace 4.3, 4.4, 4.6 |
-| Kolejne systemy i architektury po wydaniu 1.0.0 (arm64, macOS) | zakres wydań następnych, liczba paczek komponentów |
+| Kolejne systemy i architektury po wydaniu 1.1.1 (arm64, macOS); wydanie 1.1.1 obejmuje Linux x64 i Windows x64 | zakres wydań następnych, liczba paczek komponentów |
 | Repozytorium i technologia klienta na telefon; decyzja zapada po ukończeniu Code CLI SDK/CLI | praca 4.6 |
 | Certyfikat podpisu kodu dla Windows | prace 4.4 i 4.5 |
 
