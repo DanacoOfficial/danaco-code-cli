@@ -5,6 +5,6 @@
   "host_independent": true,
   "root_allow": [
     "bunfig.toml", "validator-config.json"],
-  "case_exempt": [],
-  "header_exempt": ["vendor/**", "third_party/**", "**/node_modules/**", "**/testdata/**", "**/fixtures/**", "**/golden/**", "**/__snapshots__/**", "**/*.min.*", "**/*-lock.yaml", "**/*.lock"]
+  "case_exempt": ["**/SKILL.md"],
+  "header_exempt": ["vendor/**", "third_party/**", "**/node_modules/**", "**/testdata/**", "**/fixtures/**", "**/golden/**", "**/__snapshots__/**", "**/*.min.*", "**/*-lock.yaml", "**/*.lock", "packages/engine/src/skills/builtin/**", "packages/engine/src/agents/builtin-templates/**"]
 }

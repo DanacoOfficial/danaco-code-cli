@@ -18,7 +18,7 @@ import { loadDefinitions } from "./definition-loader.ts";
 import type { SourceDir } from "./definition-loader.ts";
 import type { AgentSource, AgentSpec, IsolationMode, LaunchMode } from "./types.ts";
 import type { AgentDefinition, DefinitionRegistry, ObserverConfig, SpawnGate } from "./shared-types.ts";
-import { definitionFromTemplate, loadTemplates } from "./templates.ts";
+import { bundledTemplatesDirectory, definitionFromTemplate, loadTemplates } from "./templates.ts";
 
 /** To grupa konfiguracji definicji agentów: katalogi definicji, pamięć, włączenie wbudowanych, obserwatorzy oraz postęp. */
 const AGENT_DEFINITIONS = defineGroup("AGENT", {
@@ -199,7 +199,7 @@ function loadDefinitionRegistry(env?: EnvSource): AgentRegistry {
   const config = readAgentDefinitionsConfig(env);
   const dirs: SourceDir[] = config.definitionDirs.map((dir) => ({ dir, source: "project" as AgentSource }));
   const loaded = loadDefinitions(dirs);
-  const templates = loadTemplates(config.templateDirs, env ?? {}).templates.map((template) => definitionFromTemplate(template));
+  const templates = loadTemplates([bundledTemplatesDirectory(), ...config.templateDirs], env ?? {}).templates.map((template) => definitionFromTemplate(template));
   const fromFiles = new Set(loaded.definitions.map((definition) => definition.name));
   return buildRegistry([...templates.filter((definition) => !fromFiles.has(definition.name)), ...loaded.definitions], env);
 }

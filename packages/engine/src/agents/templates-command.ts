@@ -13,7 +13,7 @@ import { readFileSync } from "node:fs";
 import type { EnvSource } from "@danaco-code-cli/config/env.ts";
 import { t } from "@danaco-code-cli/i18n/catalog.ts";
 import { readAgentDefinitionsConfig } from "./definitions.ts";
-import { loadTemplates, parseTemplate } from "./templates.ts";
+import { bundledTemplatesDirectory, loadTemplates, parseTemplate } from "./templates.ts";
 import type { AgentTemplate } from "./templates.ts";
 
 /** Zależności polecenia; testy podstawiają środowisko i wyjście. */
@@ -69,7 +69,7 @@ function runTemplatesCommand(args: readonly string[], deps: TemplatesCommandDeps
     deps.out(t("templates.valid", { key: result.template.key }));
     return 0;
   }
-  const catalog = loadTemplates(readAgentDefinitionsConfig(deps.env).templateDirs, deps.env);
+  const catalog = loadTemplates([bundledTemplatesDirectory(), ...readAgentDefinitionsConfig(deps.env).templateDirs], deps.env);
   for (const error of catalog.errors) deps.err(error);
   if (sub === "list") {
     if (catalog.templates.length === 0) deps.out(t("templates.none"));

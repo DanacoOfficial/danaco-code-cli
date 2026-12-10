@@ -10,7 +10,8 @@
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { readdirSync, readFileSync, statSync } from "node:fs";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 import type { EnvSource } from "@danaco-code-cli/config/env.ts";
 import { modelCatalog } from "@danaco-code-cli/config/models.ts";
 import type { AgentDefinition } from "./shared-types.ts";
@@ -322,7 +323,12 @@ function definitionFromTemplate(template: AgentTemplate, source: AgentSource = "
   };
 }
 
-export { DEFAULT_NETWORK, TOOL_NAMES, definitionFromTemplate, loadTemplates, modelCodeFor, parseTemplate };
+/** Katalog szablonów agentów wbudowanych w produkt; wstawiany przed katalogami użytkownika, więc ich szablon o tym samym kluczu go zastępuje. */
+function bundledTemplatesDirectory(): string {
+  return join(dirname(fileURLToPath(import.meta.url)), "builtin-templates");
+}
+
+export { DEFAULT_NETWORK, TOOL_NAMES, bundledTemplatesDirectory, definitionFromTemplate, loadTemplates, modelCodeFor, parseTemplate };
 export type { AgentTemplate, TemplateAgent, TemplateBudget, TemplateCatalog, TemplateEnvironment, TemplateNetwork, TemplateResult, TemplateSession };
 
 // Copyright (c) 2026 Danaco Official | Danaco Holding Group Sp. z o.o. All rights reserved.
