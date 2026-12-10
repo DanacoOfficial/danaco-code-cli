@@ -29,6 +29,8 @@ interface RunnerArgs {
   readonly name: string | undefined;
   readonly maxSessions: number | undefined;
   readonly workDir: string | undefined;
+  /** Port lokalnego serwera stanu (127.0.0.1); 0 wybiera wolny port. */
+  readonly healthPort: number | undefined;
 }
 
 /** Funkcja zwraca wartość flagi z osobnego argumentu albo z postaci `flaga=wartość`; zwraca też indeks ostatniego zużytego argumentu. */
@@ -77,6 +79,7 @@ function parseRunnerArgs(argv: readonly string[]): RunnerArgs {
   let name: string | undefined;
   let maxSessions: number | undefined;
   let workDir: string | undefined;
+  let healthPort: number | undefined;
   for (let index = 0; index < argv.length; index++) {
     const { name: flag, inline } = splitFlag(argv[index] ?? "");
     const read = valueOf(argv, index, inline);
@@ -84,10 +87,11 @@ function parseRunnerArgs(argv: readonly string[]): RunnerArgs {
     else if (flag === "--name") name = read.value;
     else if (flag === "--max-sessions") maxSessions = read.value === undefined ? undefined : Number(read.value);
     else if (flag === "--work-dir") workDir = read.value;
+    else if (flag === "--health-port") healthPort = read.value === undefined ? undefined : Number(read.value);
     else continue;
     index = read.last;
   }
-  return { environment, name, maxSessions: maxSessions !== undefined && Number.isInteger(maxSessions) && maxSessions > 0 ? maxSessions : undefined, workDir };
+  return { environment, name, maxSessions: maxSessions !== undefined && Number.isInteger(maxSessions) && maxSessions > 0 ? maxSessions : undefined, workDir, healthPort: healthPort !== undefined && Number.isInteger(healthPort) && healthPort >= 0 && healthPort <= 65535 ? healthPort : undefined };
 }
 
 export { extractCloudArgs, parseRunnerArgs, splitFlag, valueOf };

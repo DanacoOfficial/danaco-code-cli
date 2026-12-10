@@ -42,6 +42,11 @@ import type { ConversationPorts } from "../tools/conversation/index.ts";
 import { askConversationPorts } from "./conversation-ports.ts";
 import { autoMemoryPort, memoryTools, workspaceTools } from "../tools/workspace/index.ts";
 import type { WorkspacePorts } from "../tools/workspace/index.ts";
+import { CodeApiClient } from "../cloud/client.ts";
+import { hostRequestTools } from "../tools/host/requests.ts";
+import type { HostRequestPorts } from "../tools/host/requests.ts";
+import { runnerTools } from "../tools/runners/index.ts";
+import type { RunnerPorts } from "../tools/runners/index.ts";
 import { artifactTools } from "../tools/artifacts/index.ts";
 import { TriggerStore, projectAndTriggerTools, startTriggerServer } from "../tools/projects/index.ts";
 import type { ProjectPorts, TriggerDispatch, TriggerPorts, TriggerServer } from "../tools/projects/index.ts";
@@ -801,6 +806,31 @@ async function createEngine(options: EngineOptions): Promise<Engine> {
     registry.register(tool);
   }
   for (const tool of artifactTools({ root: () => join(dataDirectory, "artifacts") })) {
+    registry.unregister(tool.name);
+    registry.register(tool);
+  }
+  // Programy wykonawcze: pule przez bramę, lokalny program przez ten sam plik wykonywalny, który prowadzi sesję.
+  const codeApi = (): CodeApiClient => new CodeApiClient({ env: options.env });
+  const entryScript = process.argv[1] ?? "";
+  const runnerLaunch = /\.(ts|js|mjs)$/.test(entryScript) ? [process.execPath, entryScript] : [process.execPath];
+  const hostRequestPorts: HostRequestPorts = {
+    works: () => hostWorks.list().map((work) => ({ id: work.id, tool: work.tool, state: "running", startedAt: work.startedAt })),
+  };
+  const runnerPorts: RunnerPorts = {
+    pools: () => {
+      const api = codeApi();
+      return {
+        getPool: (pool, signal) => api.getRunnerPool(pool, signal),
+        listRunners: (pool, signal) => api.listPoolRunners(pool, signal),
+        listSecrets: (pool, signal) => api.listPoolSecrets(pool, signal),
+        listSessions: (pool, status, signal) => api.listPoolSessions(pool, status, signal),
+        requeue: (runner, sessionId, signal) => api.requeueRunnerSession(runner, sessionId, signal),
+      };
+    },
+    launch: () => runnerLaunch,
+    stateDirectory: () => join(dataDirectory, "runner"),
+  };
+  for (const tool of [...hostRequestTools(hostRequestPorts), ...runnerTools(runnerPorts)]) {
     registry.unregister(tool.name);
     registry.register(tool);
   }

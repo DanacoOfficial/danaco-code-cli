@@ -254,6 +254,12 @@ const CODE_PATHS = {
   runnerReportFailure: (runner: string, session: string): string =>
     `/v1/code/runners/${encodeURIComponent(runner)}/sessions/${encodeURIComponent(session)}/report-failure`,
   runnerDeregister: (runner: string): string => `/v1/code/runners/${encodeURIComponent(runner)}/deregister`,
+  runnerPool: (pool: string): string => `/v1/code/runners/pools/${encodeURIComponent(pool)}`,
+  runnerPoolRunners: (pool: string): string => `/v1/code/runners/pools/${encodeURIComponent(pool)}/runners`,
+  runnerPoolSecrets: (pool: string): string => `/v1/code/runners/pools/${encodeURIComponent(pool)}/secrets`,
+  runnerPoolSessions: (pool: string): string => `/v1/code/runners/pools/${encodeURIComponent(pool)}/sessions`,
+  runnerRequeue: (runner: string, session: string): string =>
+    `/v1/code/runners/${encodeURIComponent(runner)}/sessions/${encodeURIComponent(session)}/requeue`,
   channels: "/v1/code/channels",
   channel: (id: string): string => `/v1/code/channels/${encodeURIComponent(id)}`,
   channelPoll: (id: string): string => `/v1/code/channels/${encodeURIComponent(id)}/poll`,
