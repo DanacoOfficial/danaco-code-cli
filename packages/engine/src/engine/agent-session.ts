@@ -37,6 +37,9 @@ import type { DeferredTool } from "../tools/meta/index.ts";
 import { interactionTools } from "../tools/interaction/index.ts";
 import type { AskHandler } from "../tools/interaction/index.ts";
 import { planTools } from "../tools/plan/index.ts";
+import { conversationTools } from "../tools/conversation/index.ts";
+import type { ConversationPorts } from "../tools/conversation/index.ts";
+import { askConversationPorts } from "./conversation-ports.ts";
 import type { PlanController } from "../tools/plan/index.ts";
 import { extractionPrompt } from "../tools/native-adapter/prototype-fields.ts";
 import type { FetchExtractor } from "../tools/native-adapter/prototype-fields.ts";
@@ -170,6 +173,9 @@ interface EngineOptions {
   ask?: AskHandler;
   // Tryb planu w stanie uprawnień sesji dla EnterPlanMode i ExitPlanMode; bez portu narzędzia nie są oferowane.
   plan?: PlanController;
+  // Porty hosta narzędzi rozmowy (doręczanie wiadomości, powiadomienia, zakończenie rozmowy, zgłoszenia jakości);
+  // decyzję o celu i wybór roli bez portu własnego obsługuje port `ask`.
+  conversation?: ConversationPorts;
   // Dostawca telemetrii sesji; bez niego powstaje ze zmiennych DANACO_TELEMETRY_*, a przy ich braku jest pusty.
   telemetry?: TelemetryProvider;
   // Zależności kroku provisioningu przy starcie; bez nich krok używa zależności produkcyjnych.
@@ -530,6 +536,7 @@ async function createEngine(options: EngineOptions): Promise<Engine> {
     }),
     ...(options.ask === undefined ? [] : interactionTools({ ask: options.ask })),
     ...(options.plan === undefined ? [] : planTools({ controller: options.plan })),
+    ...conversationTools({ ...askConversationPorts(options.ask), ...options.conversation }),
   ];
   for (const tool of sessionTools) {
     registry.unregister(tool.name);
