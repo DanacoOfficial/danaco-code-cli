@@ -51,6 +51,7 @@ import { operatorHost } from "@danaco-code-cli/engine/operator/host.ts";
 import type { SlashHost } from "./terminal/slash.ts";
 import { runLogin, runLogout, runStatus } from "@danaco-code-cli/engine/auth/login-command.ts";
 import { runSetupToken } from "@danaco-code-cli/engine/auth/setup-token-command.ts";
+import { runDoctor } from "@danaco-code-cli/engine/doctor/doctor-command.ts";
 import { createBuiltinRegistry } from "@danaco-code-cli/engine/commands/index.ts";
 import { runMcpCommand, runMcpCommandAsync, defaultMcpCliDeps } from "@danaco-code-cli/engine/programs/index.ts";
 import { withMcpConfigFlags } from "@danaco-code-cli/engine/programs/mcp-keys.ts";
@@ -137,6 +138,14 @@ async function mcpServe(argv: string[], effectiveEnv: EnvSource, cwd: string): P
     process.off("SIGTERM", onSignal);
     built.value.dispose();
   }
+}
+
+/** Obsługuje polecenie wiersza `doctor`; zwraca kod wyjścia albo `undefined`, gdy to nie ono. */
+async function doctorMode(argv: string[], env: EnvSource): Promise<number | undefined> {
+  if (argv[0] !== "doctor") return undefined;
+  const cwd = process.cwd();
+  const effectiveEnv = withLegacyEnv(resolveSettings(env, readSettingsFile, cwd, userConfigDirectory(env)));
+  return runDoctor(argv.slice(1), { env: effectiveEnv, cwd, version: VERSION, out: (line) => process.stdout.write(line + "\n") });
 }
 
 /** Obsługuje polecenie wiersza `mcp <podkomenda>`; zwraca kod wyjścia albo `undefined`, gdy to nie ono. */
@@ -593,6 +602,8 @@ async function main(rawArgv: string[], baseEnv: EnvSource): Promise<number> {
   if (!pluginArgv.some((value) => ["--version", "-v", "--help", "-h"].includes(value))) ensureProductDirectories({ env });
   const authCommand = await authMode(pluginArgv, env);
   if (authCommand !== undefined) return authCommand;
+  const doctor = await doctorMode(pluginArgv, env);
+  if (doctor !== undefined) return doctor;
   const accessKey = await accessKeyMode(pluginArgv, env);
   if (accessKey !== undefined) return accessKey;
   const mcp = await mcpMode(pluginArgv, env);

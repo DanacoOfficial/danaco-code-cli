@@ -197,7 +197,7 @@ async function runStatus(args: readonly string[], deps: LoginCommandDeps): Promi
   }
 }
 
-export { LOGIN_USAGE, defaultBrowserAvailable, defaultOpenBrowser, runLogin, runLogout, runStatus };
+export { LOGIN_USAGE, SOURCE_LABELS, defaultBrowserAvailable, defaultOpenBrowser, runLogin, runLogout, runStatus };
 export type { LoginCommandDeps };
 
 // Copyright (c) 2026 Danaco Official | Danaco Holding Group Sp. z o.o. All rights reserved.
