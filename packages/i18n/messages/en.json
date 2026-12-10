@@ -131,5 +131,12 @@
   "templates.tools_all": "all session tools",
   "templates.usage": "Usage: danaco-code templates [list | show <key> | check <file>]",
   "templates.valid": "Template {key} is valid.",
-  "templates.workflows": "Workflows: {workflows}, subagents: {subagents}"
+  "templates.workflows": "Workflows: {workflows}, subagents: {subagents}",
+  "tokens.count": "{tokens} input tokens (model {model}, {source})",
+  "tokens.diff": "{source}: before {before}, after {after}, difference {delta} input tokens (model {model})",
+  "tokens.failed": "Token counting failed: {reason}",
+  "tokens.git_failed": "Cannot read {ref}:{file} from git: {reason}",
+  "tokens.no_model": "Pass --model <id>; token counts are specific to the model.",
+  "tokens.read_failed": "Cannot read {source}: {reason}",
+  "tokens.usage": "Usage: danaco-code tokens count --model <id> <file | -> | danaco-code tokens diff --model <id> <file> [--from <git-ref> | --against <file>]"
 }

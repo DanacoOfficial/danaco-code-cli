@@ -137,5 +137,12 @@
   "templates.tools_all": "wszystkie narzędzia sesji",
   "templates.usage": "Użycie: danaco-code templates [list | show <klucz> | check <plik>]",
   "templates.valid": "Szablon {key} jest poprawny.",
-  "templates.workflows": "Przepływy: {workflows}, podagenci: {subagents}"
+  "templates.workflows": "Przepływy: {workflows}, podagenci: {subagents}",
+  "tokens.count": "{tokens} tokenów wejściowych (model {model}, {source})",
+  "tokens.diff": "{source}: przed {before}, po {after}, różnica {delta} tokenów wejściowych (model {model})",
+  "tokens.failed": "Liczenie tokenów nie powiodło się: {reason}",
+  "tokens.git_failed": "Nie można odczytać {ref}:{file} z git: {reason}",
+  "tokens.no_model": "Podaj --model <id>; liczba tokenów zależy od modelu.",
+  "tokens.read_failed": "Nie można odczytać {source}: {reason}",
+  "tokens.usage": "Użycie: danaco-code tokens count --model <id> <plik | -> | danaco-code tokens diff --model <id> <plik> [--from <ref-git> | --against <plik>]"
 }
