@@ -21,6 +21,8 @@ Format według [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/), w
 
 - Pakiet `packages/i18n`: katalogi komunikatów `en` (domyślny) i `pl`, wybór języka przez `DANACO_CODE_CLI_LANGUAGE`, ustawienie `language`, `LC_ALL`, `LC_MESSAGES` i `LANG`,
   odmiany liczby mnogiej według `Intl.PluralRules` oraz rozpoznawanie odpowiedzi tak/nie (`docs/i18n.md`).
+- Polecenie `danaco-code doctor`: diagnoza instalacji (wersja, system i cel komponentów, adres interfejsu danaco-code, źródło
+  poświadczenia, katalogi produktu, komponenty bieżącego systemu, konfiguracja serwerów MCP); kod wyjścia 1 przy co najmniej jednym błędzie.
 
 ### Changed
 
