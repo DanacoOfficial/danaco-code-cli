@@ -28,6 +28,7 @@ import { err, newId, ok } from "@danaco-code-cli/shared/index.ts";
 import type { RandomBytes, Result } from "@danaco-code-cli/shared/index.ts";
 import { keyValue, panel, viewModel } from "../../view/index.ts";
 import type { KeyValueEntry, ViewNode } from "../../view/index.ts";
+import { expandAutonomousLoop } from "../../engine/autonomous-loop.ts";
 import { ToolError } from "../tool.ts";
 import type { JsonSchemaObject, ToolContext, ToolDefinition, ToolResult } from "../tool.ts";
 import { resolveScheduleConfig } from "./keys.ts";
@@ -163,7 +164,7 @@ function buildCronSpecForRequest(request: ScheduleRequest, nowMs: number): Resul
   if (request.trigger.kind !== "time")
     return err(new ToolError("invalid_argument", "Only time triggers map to a cron job; event triggers are handled by the hook watcher."));
   const seconds = Math.max(1, Math.round((request.trigger.atMs - nowMs) / 1000));
-  return ok({ schedule: "every " + seconds + "s", message: request.prompt ?? "", max_runs: 1, name: CRON_JOB_NAME });
+  return ok({ schedule: "every " + seconds + "s", message: expandAutonomousLoop(request.prompt ?? ""), max_runs: 1, name: CRON_JOB_NAME });
 }
 
 /** Pyta bramkę o zgodę; odmowa i pytanie bez zgody kończą się błędem narzędzia. */
@@ -182,6 +183,7 @@ const WAKEUP_DESCRIPTION = `Planuje wybudzenie sesji po zadanym czasie albo zdar
 - event zamiast delaySeconds planuje wybudzenie na nazwane zdarzenie (rozszerzenie ponad referencję); wtedy reason nie jest wymagany.
 - stop=true anuluje oczekujące wybudzenia i nic nowego nie planuje; zwraca liczbę anulowanych w cancelledWakeups.
 - routine wskazuje nazwaną rutynę do uruchomienia zamiast zwykłej tury.
+- prompt „<<autonomous-loop>>” uruchamia turę trybu autonomicznego /loop (posuwanie rozpoczętej pracy pod nieobecność użytkownika); „<<autonomous-loop>> persistent” oznacza pętlę, w której każda tura sama planuje kolejne wybudzenie; tekst po znaczniku jest zadaniem tury.
 
 NIE należy używać do jednorazowego odczekania w obrębie tury ani do zadań cyklicznych; służą do tego Bash i CronCreate.
 

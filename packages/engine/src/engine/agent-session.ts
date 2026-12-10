@@ -40,6 +40,8 @@ import { planTools } from "../tools/plan/index.ts";
 import { conversationTools } from "../tools/conversation/index.ts";
 import type { ConversationPorts } from "../tools/conversation/index.ts";
 import { askConversationPorts } from "./conversation-ports.ts";
+import { autoMemoryPort, memoryTools, workspaceTools } from "../tools/workspace/index.ts";
+import type { WorkspacePorts } from "../tools/workspace/index.ts";
 import type { PlanController } from "../tools/plan/index.ts";
 import { extractionPrompt } from "../tools/native-adapter/prototype-fields.ts";
 import type { FetchExtractor } from "../tools/native-adapter/prototype-fields.ts";
@@ -312,9 +314,10 @@ function toolExecutor(
   host: HostWorks,
   hookVariables: () => Record<string, string> = () => ({}),
   sample: (sample: ToolSample) => void = () => {},
+  cwd: () => string = () => options.cwd,
 ): (call: ToolCall, signal: AbortSignal) => Promise<ToolOutcome> {
   const context = (signal: AbortSignal, emit = options.emit ?? (() => {})) =>
-    createToolContext({ env: { ...options.env, ...hookVariables() }, cwd: options.cwd, signal, session, emit, permission: options.permission });
+    createToolContext({ env: { ...options.env, ...hookVariables() }, cwd: cwd(), signal, session, emit, permission: options.permission });
   const follow = (number: number): void =>
     void host.submit(AGENT_TOOL, async (signal) => hostOutcome(ok(await followChild(number, context(signal, () => {})))), CHILD_LABEL + String(number));
   const background = (call: ToolCall): ToolOutcome => {
@@ -701,7 +704,9 @@ async function createEngine(options: EngineOptions): Promise<Engine> {
     now: () => Date.now(),
   });
   // Wynik narzędzia na ścieżce pod katalogiem roboczym niesie instrukcje zagnieżdżone, wczytane raz do kompakcji.
-  const executeTool = toolExecutor(registry, options, session, keys, hostWorks, sessionVariables, (sample) => telemetry.tool(sample));
+  // Katalog roboczy narzędzi silnika; EnterWorktree i ExitWorktree przełączają go na czas sesji.
+  let toolCwd = options.cwd;
+  const executeTool = toolExecutor(registry, options, session, keys, hostWorks, sessionVariables, (sample) => telemetry.tool(sample), () => toolCwd);
   // Zapis pliku pamięci narzędziem Write albo Edit przechodzi lint pamięci przed wykonaniem, jak w pierwowzorze.
   const linted = async (call: ToolCall, signal: AbortSignal): Promise<ToolOutcome> => {
     const refused = memory.lintToolWrite(call.name, call.input);
@@ -746,6 +751,27 @@ async function createEngine(options: EngineOptions): Promise<Engine> {
     }),
     hostWorks: () => hostWorks.active(),
   });
+  // TaskStop zatrzymuje prace silnika (host-N, sub-N) i prace natywne (work-N); narzędzia pamięci działają na pamięci automatycznej.
+  const workspacePorts: WorkspacePorts = {
+    tasks: {
+      list: () => hostWorks.list().map((work) => ({ id: work.id, tool: work.tool, state: "running" })),
+      stop: (id) => {
+        if (id.startsWith("work-")) {
+          const outcome = native.attach().native.executor.stop(id, "zatrzymane przez TaskStop");
+          return { found: outcome.found, state: outcome.state };
+        }
+        return hostWorks.stop(id) ? { found: true, state: "stopped" } : { found: false, state: null };
+      },
+    },
+    setCwd: (path) => {
+      toolCwd = path;
+    },
+    memory: autoMemoryPort(memory),
+  };
+  for (const tool of [...workspaceTools(workspacePorts), ...memoryTools(workspacePorts)]) {
+    registry.unregister(tool.name);
+    registry.register(tool);
+  }
   const cacheInspector = createCacheInspector({ keys: cacheKeys, planner: cachePlanner.name, file: () => join(session.dir, SNAPSHOT_FILE) });
   const contextManagement = createContextManagement({
     env: options.env,
