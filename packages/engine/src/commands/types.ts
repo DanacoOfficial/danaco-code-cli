@@ -52,6 +52,7 @@ type CommandEffect =
   | { kind: "toggle"; feature: string }
   | { kind: "reload"; target: string }
   | { kind: "setGoal"; goal: string }
+  | { kind: "extendedPlan"; task: string }
   | { kind: "restart" }
   | { kind: "rewind"; turn?: number; mode?: RewindMode }
   | { kind: "branch"; title?: string }
