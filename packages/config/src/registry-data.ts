@@ -4408,6 +4408,18 @@ const REGISTRY_ENTRIES: readonly RegistryEntry[] = [
     execution: "brak",
   },
   {
+    name: "DANACO_CODE_CLI_PROGRAMS_FLAG_CONFIGS",
+    kind: "string",
+    fallback: "",
+    tab: "Code CLI / Programy",
+    program: "danaco-code-cli",
+    description:
+      "Konfiguracje serwerów MCP podane flagą --mcp-config, zapisane jako tablica JSON: każda pozycja to ścieżka pliku (względna wobec katalogu roboczego) albo tekst JSON z sekcją mcpServers. Serwery z tych konfiguracji mają zakres lokalny: pierwszeństwo przed serwerami użytkownika i projektu oraz brak wymogu zatwierdzenia projektu. Wartość ustawia CLI; pusta wartość oznacza brak konfiguracji z flagi.",
+    effect:
+      "Zmiana obowiązuje od następnej sesji.",
+    execution: "brak",
+  },
+  {
     name: "DANACO_CODE_CLI_PROGRAMS_MAX_OUTPUT_TOKENS",
     kind: "number",
     fallback: 0,
@@ -4538,6 +4550,18 @@ const REGISTRY_ENTRIES: readonly RegistryEntry[] = [
     description:
       "Zmienna czytana przez moduł programs/mcp-keys.ts; wartość domyślna i znaczenie wynikają z kodu tego modułu.",
     effect: "Zmiana obowiązuje od następnej sesji.",
+    execution: "brak",
+  },
+  {
+    name: "DANACO_CODE_CLI_PROGRAMS_STRICT_CONFIG",
+    kind: "boolean",
+    fallback: false,
+    tab: "Code CLI / Programy",
+    program: "danaco-code-cli",
+    description:
+      "Przełącznik flagi --strict-mcp-config. Przy wartości prawda sesja łączy się wyłącznie z serwerami z DANACO_CODE_CLI_PROGRAMS_FLAG_CONFIGS; plik połączeń użytkownika, projektowy plik .mcp.json i serwery pluginów są pomijane.",
+    effect:
+      "Zmiana obowiązuje od następnej sesji.",
     execution: "brak",
   },
   {

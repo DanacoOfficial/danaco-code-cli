@@ -10,11 +10,11 @@
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { readFileSync } from "node:fs";
-import { join } from "node:path";
+import { isAbsolute, join } from "node:path";
 import { err, ok } from "@danaco-code-cli/shared/index.ts";
 import type { Result } from "@danaco-code-cli/shared/index.ts";
 import type { EnvSource } from "@danaco-code-cli/config/index.ts";
-import { readProgramsMcp } from "./mcp-keys.ts";
+import { flagConfigs, readProgramsMcp } from "./mcp-keys.ts";
 import type {
   NetworkTransportSpec,
   ProxyTransportSpec,
@@ -179,7 +179,7 @@ function readScopeContent(input: ScopeInput, fs: ConfigFs): { raw: unknown; erro
   if (input.servers !== undefined) return { raw: input.servers, errors: [] };
   if (input.path === undefined) return { raw: {}, errors: [] };
   const text = fs.readText(input.path);
-  if (text === undefined) return { raw: {}, errors: [] };
+  if (text === undefined) return { raw: {}, errors: input.scope === "local" ? [{ name: input.path, scope: input.scope, message: "config file cannot be read" }] : [] };
   try {
     return { raw: JSON.parse(text), errors: [] };
   } catch {
@@ -208,8 +208,36 @@ function projectConfigPath(cwd: string, env: EnvSource): string {
   return join(cwd, projectConfigName(env));
 }
 
+/**
+ * Zakresy z flagi `--mcp-config`: tekst zaczynający się od `{` jest konfiguracją JSON, inny tekst ścieżką pliku
+ * (względną wobec katalogu roboczego). Niepoprawny JSON daje wpis błędu zamiast zakresu.
+ */
+function flagScopes(cwd: string, env: EnvSource): { scopes: ScopeInput[]; errors: DiscoveryError[] } {
+  const scopes: ScopeInput[] = [];
+  const errors: DiscoveryError[] = [];
+  for (const value of flagConfigs(env)) {
+    const text = value.trim();
+    if (!text.startsWith("{")) {
+      scopes.push({ scope: "local", path: isAbsolute(text) ? text : join(cwd, text) });
+      continue;
+    }
+    try {
+      scopes.push({ scope: "local", servers: JSON.parse(text) as unknown });
+    } catch {
+      errors.push({ name: "--mcp-config", scope: "local", message: "config value is not valid JSON" });
+    }
+  }
+  return { scopes, errors };
+}
+
+/** Prawda, gdy sesja ma używać wyłącznie serwerów z flagi `--mcp-config` (`--strict-mcp-config`). */
+function strictFlagConfig(env: EnvSource): boolean {
+  return readProgramsMcp(env).STRICT_CONFIG;
+}
+
 function defaultScopes(cwd: string, env: EnvSource): ScopeInput[] {
   const scopes: ScopeInput[] = [];
+  if (strictFlagConfig(env)) return scopes;
   const userPath = env["DANACO_CODE_CLI_PROGRAMS_CONFIG"];
   if (typeof userPath === "string" && userPath !== "") scopes.push({ scope: "user", path: userPath });
   scopes.push({ scope: "project", path: projectConfigPath(cwd, env) });
@@ -226,10 +254,11 @@ function defaultScopes(cwd: string, env: EnvSource): ScopeInput[] {
  */
 function discoverServers(options: DiscoveryOptions): DiscoveryResult {
   const fs = options.fs ?? defaultConfigFs;
-  const inputs = options.scopes ?? defaultScopes(options.cwd, options.env);
+  const flags = options.scopes === undefined ? flagScopes(options.cwd, options.env) : { scopes: [], errors: [] };
+  const inputs = options.scopes ?? [...defaultScopes(options.cwd, options.env), ...flags.scopes];
   const ordered = [...inputs].sort((a, b) => SCOPE_ORDER.indexOf(a.scope) - SCOPE_ORDER.indexOf(b.scope));
   const servers = new Map<string, DiscoveredServer>();
-  const errors: DiscoveryError[] = [];
+  const errors: DiscoveryError[] = [...flags.errors];
   for (const input of ordered) {
     const content = readScopeContent(input, fs);
     errors.push(...content.errors);
@@ -245,10 +274,12 @@ function discoverServers(options: DiscoveryOptions): DiscoveryResult {
 export {
   defaultConfigFs,
   discoverServers,
+  flagScopes,
   parseServerSpec,
   parseServers,
   projectConfigName,
   projectConfigPath,
+  strictFlagConfig,
 };
 export type { ConfigFs, DiscoveredServer, DiscoveryError, DiscoveryOptions, DiscoveryResult, ScopeInput, ServerScope };
 

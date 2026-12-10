@@ -189,7 +189,8 @@ test("shell flags are accepted without becoming the prompt", () => {
   const options = parseCliArguments(argv);
   expect(options.managedSettings).toBe("/m.json");
   expect(options.appendSystemPrompt).toBe("extra");
-  expect(options.mcpConfig).toBe("/mcp.json");
+  expect(options.mcpConfig).toEqual(["/mcp.json"]);
+  expect(options.strictMcpConfig).toBe(true);
   expect(options.tools).toBe("Read,Bash");
   expect(options.style).toBe("concise");
   expect(options.prompt).toBe("hello world");

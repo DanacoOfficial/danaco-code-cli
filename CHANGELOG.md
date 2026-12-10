@@ -53,6 +53,9 @@ Format według [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/), w
   w sesji interaktywnej i trybie wydruku.
 - Ustawienie `DANACO_CODE_CLI_ENGINE_TOOL_PROMPT`: instrukcja obsługi narzędzi jest osobną funkcją silnika, dokładaną zawsze za
   promptem systemowym; `--system-prompt` zastępuje i `--append-system-prompt` uzupełnia wyłącznie prompt systemowy silnika.
+- Flagi `--mcp-config <plik|JSON>` (powtarzalna) i `--strict-mcp-config` w terminalu, trybie wydruku i trybie usługi: serwery z flagi
+  mają zakres lokalny (pierwszeństwo, bez zatwierdzenia projektu); tryb ścisły pomija plik połączeń użytkownika, `.mcp.json` i serwery
+  pluginów. Zmienne `DANACO_CODE_CLI_PROGRAMS_FLAG_CONFIGS` i `DANACO_CODE_CLI_PROGRAMS_STRICT_CONFIG` przenoszą flagi do sesji.
 - `danaco-code --help` wymienia flagi sesji, uprawnień, katalogów, ustawień i trybu wydruku.
 
 ### Removed

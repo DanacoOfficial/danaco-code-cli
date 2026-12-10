@@ -10,12 +10,15 @@
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { describe, expect, test } from "bun:test";
+import { flagConfigs, withMcpConfigFlags } from "@danaco-code-cli/engine/programs/mcp-keys.ts";
 import {
   discoverServers,
+  flagScopes,
   parseServerSpec,
   parseServers,
   projectConfigName,
   projectConfigPath,
+  strictFlagConfig,
 } from "@danaco-code-cli/engine/programs/config-discovery.ts";
 import type { ConfigFs, ScopeInput } from "@danaco-code-cli/engine/programs/config-discovery.ts";
 
@@ -143,6 +146,50 @@ describe("discoverServers", () => {
     expect(projectConfigName({})).toBe(".mcp.json");
     expect(projectConfigName({ DANACO_CODE_CLI_PROGRAMS_PROJECT_CONFIG_NAME: "servers.json" })).toBe("servers.json");
     expect(projectConfigPath("/root", {})).toBe("/root/.mcp.json");
+  });
+});
+
+describe("--mcp-config and --strict-mcp-config", () => {
+  const files = {
+    "/cfg/user.json": JSON.stringify({ mcpServers: { u: { command: "user" }, shared: { command: "user-shared" } } }),
+    "/w/.mcp.json": JSON.stringify({ mcpServers: { p: { command: "project" } } }),
+    "/w/extra.json": JSON.stringify({ mcpServers: { f: { command: "from-file" } } }),
+  };
+  const flags = (configs: string[], strict = false): Record<string, string> => ({
+    DANACO_CODE_CLI_PROGRAMS_CONFIG: "/cfg/user.json",
+    ...withMcpConfigFlags({}, configs, strict),
+  });
+
+  test("a relative file and an inline JSON add local servers that override the user scope", () => {
+    const inline = JSON.stringify({ mcpServers: { j: { type: "http", url: "https://h/mcp" }, shared: { command: "flag-shared" } } });
+    const result = discoverServers({ cwd: "/w", env: flags(["extra.json", inline]), fs: memoryFs(files) });
+    expect([...result.servers.keys()].sort()).toEqual(["f", "j", "p", "shared", "u"]);
+    expect(result.servers.get("f")?.scope).toBe("local");
+    expect(result.servers.get("shared")?.spec).toEqual({ kind: "stdio", command: "flag-shared", args: [], env: {} });
+    expect(result.errors).toEqual([]);
+  });
+
+  test("the strict mode keeps only the servers of the flag configs", () => {
+    const result = discoverServers({ cwd: "/w", env: flags(["/w/extra.json"], true), fs: memoryFs(files) });
+    expect([...result.servers.keys()]).toEqual(["f"]);
+    expect(strictFlagConfig(flags([], true))).toBe(true);
+    expect(strictFlagConfig({})).toBe(false);
+  });
+
+  test("an unreadable file and invalid inline JSON are reported as local errors", () => {
+    const result = discoverServers({ cwd: "/w", env: flags(["missing.json", "{ nope"]), fs: memoryFs(files) });
+    expect(result.errors).toEqual([
+      { name: "--mcp-config", scope: "local", message: "config value is not valid JSON" },
+      { name: "/w/missing.json", scope: "local", message: "config file cannot be read" },
+    ]);
+  });
+
+  test("the flag variables round-trip and stay unset without flags", () => {
+    expect(withMcpConfigFlags({ A: "1" }, [], false)).toEqual({ A: "1" });
+    const env = withMcpConfigFlags({}, ["a.json", "{\"mcpServers\":{}}"], true);
+    expect(flagConfigs(env)).toEqual(["a.json", "{\"mcpServers\":{}}"]);
+    expect(flagConfigs({ DANACO_CODE_CLI_PROGRAMS_FLAG_CONFIGS: "not json" })).toEqual([]);
+    expect(flagScopes("/w", env).scopes).toEqual([{ scope: "local", path: "/w/a.json" }, { scope: "local", servers: { mcpServers: {} } }]);
   });
 });
 
