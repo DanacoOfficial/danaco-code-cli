@@ -19,6 +19,10 @@ Format według [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/), w
 
 ### Added
 
+- Narzędzia rozmowy modelu (`src/tools/conversation`): `TodoWrite`, `ProposeGoal`, `WrapUp`, `EndConversation`, `SendUserMessage`,
+  `SendUserFile`, `SendFile`, `PushNotification`, `ReadNotifications`, `FetchInboxMessage`, `SendFeedback` (taksonomia regresji,
+  usuwanie poświadczeń), `ShowOnboardingRolePicker`, `ShareOnboardingGuide`; stan w `<katalog sesji>/conversation`, porty hosta
+  `ConversationPorts`, skrzynka odbiorcza `postInbox` (`docs/tools/conversation-tools.md`).
 - SDK: pętla narzędzi `client.messages.toolRunner(...)` z `defineTool`, limitem `max_iterations`, równoległym wykonaniem wywołań
   i wynikami z `is_error` dla błędów narzędzi; `countTokens` zwraca `{ input_tokens }` (`docs/sdk-tools.md`).
 
