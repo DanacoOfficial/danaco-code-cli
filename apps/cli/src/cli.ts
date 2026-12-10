@@ -53,6 +53,11 @@ import { runLogin, runLogout, runStatus } from "@danaco-code-cli/engine/auth/log
 import { runSetupToken } from "@danaco-code-cli/engine/auth/setup-token-command.ts";
 import { runDoctor } from "@danaco-code-cli/engine/doctor/doctor-command.ts";
 import { runTemplatesCommand } from "@danaco-code-cli/engine/agents/templates-command.ts";
+import { runTokensCommand } from "@danaco-code-cli/engine/api/tokens-command.ts";
+import { createApiSession } from "@danaco-code-cli/engine/api/session.ts";
+import { createClient } from "@danaco-code-cli/sdk/client.ts";
+import { readSectorKeys } from "@danaco-code-cli/sdk/keys.ts";
+import { spawnSync } from "node:child_process";
 import { createBuiltinRegistry } from "@danaco-code-cli/engine/commands/index.ts";
 import { runMcpCommand, runMcpCommandAsync, defaultMcpCliDeps } from "@danaco-code-cli/engine/programs/index.ts";
 import { withMcpConfigFlags } from "@danaco-code-cli/engine/programs/mcp-keys.ts";
@@ -146,6 +151,33 @@ function templatesMode(argv: string[], env: EnvSource): number | undefined {
   if (argv[0] !== "templates") return undefined;
   const effectiveEnv = resolveSettings(env, readSettingsFile, process.cwd(), userConfigDirectory(env));
   return runTemplatesCommand(argv.slice(1), { env: effectiveEnv, out: (line) => process.stdout.write(line + "\n"), err: (line) => process.stderr.write(line + "\n") });
+}
+
+/** Obsługuje polecenie wiersza `tokens` (liczenie tokenów punktem count_tokens); zwraca kod wyjścia albo `undefined`, gdy to nie ono. */
+async function tokensMode(argv: string[], env: EnvSource): Promise<number | undefined> {
+  if (argv[0] !== "tokens") return undefined;
+  const effectiveEnv = resolveSettings(env, readSettingsFile, process.cwd(), userConfigDirectory(env));
+  let clientPromise: ReturnType<typeof createClient> | undefined;
+  const client = (): ReturnType<typeof createClient> => {
+    clientPromise ??= (async () => {
+      const api = await createApiSession({ env: effectiveEnv, home: effectiveEnv["HOME"] ?? homedir() });
+      return createClient({ keys: readSectorKeys(effectiveEnv), auth: { kind: "accounts", source: api.authSource, url: api.url }, fetch: api.fetch });
+    })();
+    return clientPromise;
+  };
+  return runTokensCommand(argv.slice(1), {
+    count: async (model, text) => (await (await client()).messages.countTokens({ model, messages: [{ role: "user", content: text }] })).input_tokens,
+    readFile: (path) => readFileSync(path, "utf8"),
+    readStdin: () => Bun.stdin.text(),
+    gitShow: (ref, file) => {
+      if (ref.startsWith("-")) throw new Error("invalid revision");
+      const result = spawnSync("git", ["show", ref + ":./" + file], { encoding: "utf8", maxBuffer: 64 * 1024 * 1024 });
+      if (result.status !== 0) throw new Error((result.stderr || "git show failed").trim());
+      return result.stdout;
+    },
+    out: (line) => process.stdout.write(line + "\n"),
+    err: (line) => process.stderr.write(line + "\n"),
+  });
 }
 
 /** Obsługuje polecenie wiersza `doctor`; zwraca kod wyjścia albo `undefined`, gdy to nie ono. */
@@ -614,6 +646,8 @@ async function main(rawArgv: string[], baseEnv: EnvSource): Promise<number> {
   if (doctor !== undefined) return doctor;
   const templates = templatesMode(pluginArgv, env);
   if (templates !== undefined) return templates;
+  const tokens = await tokensMode(pluginArgv, env);
+  if (tokens !== undefined) return tokens;
   const accessKey = await accessKeyMode(pluginArgv, env);
   if (accessKey !== undefined) return accessKey;
   const mcp = await mcpMode(pluginArgv, env);
