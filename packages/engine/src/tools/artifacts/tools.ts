@@ -12,6 +12,7 @@
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, extname, isAbsolute, join, resolve } from "node:path";
+import { processEnvironment } from "@danaco-code-cli/config/environment.ts";
 import { ToolError } from "../tool.ts";
 import type { ToolContext, ToolDefinition, ToolResult } from "../tool.ts";
 import { conversationResult, enumField, textField } from "../conversation/common.ts";
@@ -595,7 +596,7 @@ function createAppifactReplTool(ports: ArtifactPorts): ToolDefinition {
         const codePath = join(work, "code.js");
         writeFileSync(scriptPath, REPL_CHILD);
         writeFileSync(codePath, code);
-        const child = Bun.spawn([process.execPath, scriptPath, codePath], { cwd: work, stdin: "pipe", stdout: "pipe", stderr: "pipe", env: { PATH: process.env["PATH"] ?? "", APPIFACT_ARTIFACT_URL: meta.url } });
+        const child = Bun.spawn([process.execPath, scriptPath, codePath], { cwd: work, stdin: "pipe", stdout: "pipe", stderr: "pipe", env: { PATH: processEnvironment()["PATH"] ?? "", APPIFACT_ARTIFACT_URL: meta.url } });
         const timer = setTimeout(() => child.kill(), timeout * 1000);
         const abort = (): void => void child.kill();
         context.signal.addEventListener("abort", abort, { once: true });

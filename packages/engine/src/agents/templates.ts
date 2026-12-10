@@ -289,6 +289,7 @@ function loadTemplates(dirs: readonly string[], env: EnvSource = {}): TemplateCa
   const byKey = new Map<string, AgentTemplate>();
   const errors: string[] = [];
   for (const dir of dirs) {
+    if (dir === "") continue;
     let names: string[];
     try {
       if (!statSync(dir).isDirectory()) continue;
@@ -325,7 +326,8 @@ function definitionFromTemplate(template: AgentTemplate, source: AgentSource = "
 
 /** Katalog szablonów agentów wbudowanych w produkt; wstawiany przed katalogami użytkownika, więc ich szablon o tym samym kluczu go zastępuje. */
 function bundledTemplatesDirectory(): string {
-  return join(dirname(fileURLToPath(import.meta.url)), "builtin-templates");
+  const directory = dirname(fileURLToPath(import.meta.url));
+  return directory.startsWith("/$bunfs") ? "" : join(directory, "builtin-templates");
 }
 
 export { DEFAULT_NETWORK, TOOL_NAMES, bundledTemplatesDirectory, definitionFromTemplate, loadTemplates, modelCodeFor, parseTemplate };

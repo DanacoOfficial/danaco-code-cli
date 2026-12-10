@@ -108,7 +108,8 @@ function skillDirectoriesFromEnv(cwd: string, env: EnvSource, pluginSource?: Plu
 
 /** Katalog umiejętności wbudowanych w produkt (`skills/builtin`); ma najniższe pierwszeństwo, więc umiejętność projektu albo użytkownika o tej samej nazwie go zastępuje. */
 function bundledSkillsDirectory(): string {
-  return join(dirname(fileURLToPath(import.meta.url)), "builtin");
+  const directory = dirname(fileURLToPath(import.meta.url));
+  return directory.startsWith("/$bunfs") ? "" : join(directory, "builtin");
 }
 
 export { bundledSkillsDirectory, discoverSkillDirectories, skillDirectoriesFromEnv, expandHome };
