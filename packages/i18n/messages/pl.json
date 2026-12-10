@@ -124,5 +124,18 @@
   "slash.reload_unknown": "Nieznany cel przeładowania: {target}.",
   "slash.rewind_cancelled": "Anulowano przewinięcie.",
   "slash.rewind_impossible": "Przewinięcie niemożliwe: {message}",
-  "slash.rewind_question": "Przewinąć do tury {turn}? [t/N] "
+  "slash.rewind_question": "Przewinąć do tury {turn}? [t/N] ",
+  "templates.budget": "Budżet: {amount} {currency}",
+  "templates.disallowed": "Narzędzia zakazane: {tools}",
+  "templates.environment": "Środowisko: {type}, sieć {network}, hosty: {hosts}",
+  "templates.file": "Plik: {file}",
+  "templates.initial_message": "Wiadomość początkowa: {message}",
+  "templates.model": "Model: {model}, wysiłek: {effort}",
+  "templates.none": "Nie znaleziono szablonów agentów.",
+  "templates.not_found": "Brak szablonu o kluczu {key}.",
+  "templates.tools": "Narzędzia: {tools}",
+  "templates.tools_all": "wszystkie narzędzia sesji",
+  "templates.usage": "Użycie: danaco-code templates [list | show <klucz> | check <plik>]",
+  "templates.valid": "Szablon {key} jest poprawny.",
+  "templates.workflows": "Przepływy: {workflows}, podagenci: {subagents}"
 }
