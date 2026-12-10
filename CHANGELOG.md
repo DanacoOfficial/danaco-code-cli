@@ -17,6 +17,10 @@ Format według [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/), w
 
 ## [Unreleased]
 
+### Added
+
+- `docs/release-plan.md`: zakres wydania 1.0.0, stan wyjściowy, wymagania blokujące publikację, prace z kryteriami odbioru i otwarte decyzje.
+
 ### Changed
 
 - Repozytorium ma układ monorepo profilu `wieloskladnikowy`: Code CLI w `packages/` (`engine`, `sdk`, `config`, `crypto`, `shared`), aplikacja CLI w `apps/cli`,
