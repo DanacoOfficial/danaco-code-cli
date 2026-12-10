@@ -37,8 +37,11 @@
     "contracts": "bun tools/contracts/generate-protocol.ts --write",
     "contracts:check": "bun tools/contracts/generate-protocol.ts --check"
   },
+  "overrides": {
+    "adm-zip": "0.6.1"
+  },
   "devDependencies": {
-    "@types/bun": "1.4.4",
+    "@types/bun": "1.4.5",
     "typescript": "7.0.2"
   }
 }

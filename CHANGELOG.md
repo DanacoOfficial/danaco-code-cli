@@ -27,11 +27,17 @@ Format według [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/), w
 - Nagłówki i stopki plików według `tools/standard`; haki `pre-commit` (`--staged`) i `pre-push` (`--full`) uruchamiają kontrolę standardu i gitleaks.
 - `SECURITY.md` opisuje bieżącą konfigurację bezpieczeństwa organizacji GitHub „Danaco — repozytoria publiczne”: Dependabot (alerty i aktualizacje
   zabezpieczeń), skanowanie sekretów z push protection i prywatne zgłaszanie podatności włączone; CodeQL i GitHub Actions wyłączone.
+- `@types/bun` 1.4.5.
 
 ### Removed
 
 - Workflowy GitHub Actions i konfiguracja Dependabot: weryfikacja jest wyłącznie lokalna.
 - Literały ścieżek i nazw hosta serwera z kodu, dokumentacji i testów.
+
+### Security
+
+- `adm-zip` wymuszony w wersji 0.6.1 polem `overrides` w `package.json`: usuwa 8 podatności (5 o wadze high, 3 o wadze moderate) zależności
+  przechodniej `onnxruntime-node`, używanej przez jej skrypt instalacyjny. `bun audit` nie zgłasza podatności.
 
 <!-- Copyright (c) 2026 Danaco Official | Danaco Holding Group Sp. z o.o. All rights reserved. -->
 <!-- Use is subject to license terms: see the LICENSE file or https://www.danaco-group.pl -->
