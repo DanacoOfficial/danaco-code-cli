@@ -1,0 +1,15 @@
+{
+  "name": "@danaco-code-cli/agent-sdk",
+  "version": "1.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Publiczne SDK agenta: query(), tool() i createSdkMcpServer() nad procesem Danaco Code CLI.",
+  "license": "SEE LICENSE IN ../../LICENSE",
+  "dependencies": {
+    "@danaco-code-cli/config": "workspace:*"
+  },
+  "exports": {
+    ".": "./src/index.ts",
+    "./*": "./src/*"
+  }
+}

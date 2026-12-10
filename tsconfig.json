@@ -24,7 +24,9 @@
       "@danaco-code-cli/sdk/*": ["./packages/sdk/src/*"],
       "@danaco-code-cli/engine/*": ["./packages/engine/src/*"],
       "@danaco-code-cli/protocol/*": ["./packages/protocol/src/*"],
-      "@danaco-code-cli/i18n/*": ["./packages/i18n/src/*"]
+      "@danaco-code-cli/i18n/*": ["./packages/i18n/src/*"],
+      "@danaco-code-cli/agent-sdk": ["./packages/agent-sdk/src/index.ts"],
+      "@danaco-code-cli/agent-sdk/*": ["./packages/agent-sdk/src/*"]
     }
   },
   "include": ["apps/*/src/**/*.ts", "apps/*/tests/**/*.ts", "packages/*/src/**/*.ts", "packages/*/tests/**/*.ts", "services/*/src/**/*.ts", "services/*/tests/**/*.ts", "tests/**/*.ts", "tools/**/*.ts"]

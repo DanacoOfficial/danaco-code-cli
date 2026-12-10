@@ -19,6 +19,10 @@ Format według [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/), w
 
 ### Added
 
+- Publiczne SDK agenta `@danaco-code-cli/agent-sdk`: `query({ prompt, options })` (generator asynchroniczny z `interrupt`, `setPermissionMode`,
+  `setModel`, `close`), `tool()` i `createSdkMcpServer()`; opcje `canUseTool`, `permissionPromptToolName`, `fallbackModel`, `customSystemPrompt`,
+  `settingSources`, `extraArgs`, `maxBufferSize`, `executable`, `executableArgs`, `pathToExecutable`, `stderr`; obsługa żądań `can_use_tool`
+  i `mcp_message` (`docs/agent-sdk.md`).
 - Narzędzia projektów i wyzwalaczy zdalnych (`src/tools/projects`): `Projects` (wykaz, informacje, tworzenie, zmiana, usunięcie do kosza,
   dokumenty, wyszukiwanie, pamięć projektu, rutyny cron, ikona i kolor), `SendToProject`, `SendToProjectContext` oraz `RemoteTrigger`
   (webhooki z podpisem HMAC-SHA256, przebiegi i logi); serwer webhooków włącza `DANACO_CODE_CLI_TRIGGERS_LISTEN` (`docs/tools/project-tools.md`).

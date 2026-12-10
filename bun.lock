@@ -28,6 +28,13 @@
         "@danaco-code-cli/protocol": "workspace:*",
       },
     },
+    "packages/agent-sdk": {
+      "name": "@danaco-code-cli/agent-sdk",
+      "version": "1.1.0",
+      "dependencies": {
+        "@danaco-code-cli/config": "workspace:*",
+      },
+    },
     "packages/config": {
       "name": "@danaco-code-cli/config",
       "version": "1.1.0",
@@ -76,6 +83,8 @@
     },
   },
   "packages": {
+    "@danaco-code-cli/agent-sdk": ["@danaco-code-cli/agent-sdk@workspace:packages/agent-sdk"],
+
     "@danaco-code-cli/cli": ["@danaco-code-cli/cli@workspace:apps/cli"],
 
     "@danaco-code-cli/config": ["@danaco-code-cli/config@workspace:packages/config"],
