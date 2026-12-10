@@ -11,6 +11,7 @@
 
 import { DanacoError, newId } from "@danaco-code-cli/shared/index.ts";
 import type { SectorKeys } from "./keys.ts";
+import { clientModel } from "./keys.ts";
 import type { Message, MessageCreateParams } from "./types.ts";
 import { serializeBody } from "./wire.ts";
 import type { Transport, RequestOptions } from "./transport.ts";
@@ -113,7 +114,8 @@ class Messages {
     this.#warnDeprecatedThinking(params);
     const timeoutMs = options.timeoutMs ?? calculateNonstreamingTimeoutMs(params.max_tokens, this.#keys, options.modelOutputLimit);
     const { data } = await this.#transport.request(this.#requestFor({ ...params, stream: false }, options, timeoutMs, MESSAGES_PATH));
-    const message = data as Omit<Message, "model_upstream">;
+    const received = data as Omit<Message, "model_upstream">;
+    const message = { ...received, model: clientModel(received.model) };
     return { ...message, model_upstream: upstreamModelFor(message.model, this.#keys) };
   }
 

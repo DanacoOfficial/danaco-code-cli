@@ -154,8 +154,17 @@ function upstreamModel(model: string, keys: Pick<SectorKeys, "modelAliasClientPr
     : model;
 }
 
+/**
+ * Zamienia przedrostek dostawcy w nazwie modelu na przedrostek klienta. Odpowiedź API przy połączeniu wprost niesie
+ * nazwę dostawcy; po tej zamianie interfejs, dziennik i strumień zdarzeń widzą wyłącznie alias klienta. Nazwa bez
+ * przedrostka dostawcy wraca bez zmian.
+ */
+function clientModel(model: string): string {
+  return model.startsWith(MODEL_ALIAS_UPSTREAM_PREFIX) ? MODEL_ALIAS_CLIENT_PREFIX + model.slice(MODEL_ALIAS_UPSTREAM_PREFIX.length) : model;
+}
+
 export type { SectorKeys };
-export { SDK_WIRE, REQUEST, ACCESS_KEY, MODEL_ALIAS_CLIENT_PREFIX, MODEL_ALIAS_UPSTREAM_PREFIX, readSectorKeys, identityLiteralFor, upstreamModel };
+export { SDK_WIRE, REQUEST, ACCESS_KEY, MODEL_ALIAS_CLIENT_PREFIX, MODEL_ALIAS_UPSTREAM_PREFIX, readSectorKeys, identityLiteralFor, upstreamModel, clientModel };
 
 // Copyright (c) 2026 Danaco Official | Danaco Holding Group Sp. z o.o. All rights reserved.
 // Use is subject to license terms: see the LICENSE file or https://www.danaco-group.pl

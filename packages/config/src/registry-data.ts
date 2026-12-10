@@ -2010,7 +2010,7 @@ const REGISTRY_ENTRIES: readonly RegistryEntry[] = [
   {
     name: "DANACO_CODE_CLI_ENGINE_MODEL",
     kind: "string",
-    fallback: "claude-haiku-4-5",
+    fallback: "danaco-haiku-4-5",
     tab: "Code CLI / Pętla rozmowy",
     program: "danaco-code-cli",
     description:
@@ -2921,7 +2921,7 @@ const REGISTRY_ENTRIES: readonly RegistryEntry[] = [
     tab: "Code CLI / Pamięć",
     program: "danaco-code-cli",
     description:
-      "Najmniejsza wartość limitu treści pojedynczego pliku instrukcji, wyrażona w znakach. Limit wynosi tyle, ile większa z dwóch wartości: ta zmienna oraz iloczyn rozmiaru okna kontekstu modelu w tokenach, DANACO_CODE_CLI_MEMORY_CONTENT_LIMIT_WINDOW_RATIO i liczby znaków na token (4 dla rodzin claude-3, opus-4-0 do opus-4-6, sonnet-4-0 do sonnet-4-6 i haiku-4-5, także z przedrostkiem danaco-, oraz 3 dla pozostałych modeli). Raport limitów wskazuje pliki, które ten limit przekraczają.",
+      "Najmniejsza wartość limitu treści pojedynczego pliku instrukcji, wyrażona w znakach. Limit wynosi tyle, ile większa z dwóch wartości: ta zmienna oraz iloczyn rozmiaru okna kontekstu modelu w tokenach, DANACO_CODE_CLI_MEMORY_CONTENT_LIMIT_WINDOW_RATIO i liczby znaków na token (4 dla rodzin 3, opus-4-0 do opus-4-6, sonnet-4-0 do sonnet-4-6 i haiku-4-5 oraz 3 dla pozostałych modeli). Raport limitów wskazuje pliki, które ten limit przekraczają.",
     effect:
       "Zmiana obowiązuje od następnej sesji. Wartość niebędąca liczbą skończoną jest zastępowana wartością domyślną.",
     execution: "brak",
@@ -3245,7 +3245,7 @@ const REGISTRY_ENTRIES: readonly RegistryEntry[] = [
   {
     name: "DANACO_CODE_CLI_MODELS_FABLE",
     kind: "string",
-    fallback: "claude-fable-5-2",
+    fallback: "danaco-fable-5-2",
     tab: "Code CLI / Modele",
     program: "danaco-code-cli",
     description:
@@ -3257,7 +3257,7 @@ const REGISTRY_ENTRIES: readonly RegistryEntry[] = [
   {
     name: "DANACO_CODE_CLI_MODELS_HAIKU",
     kind: "string",
-    fallback: "claude-haiku-4-5",
+    fallback: "danaco-haiku-4-5",
     tab: "Code CLI / Modele",
     program: "danaco-code-cli",
     description:
@@ -3269,7 +3269,7 @@ const REGISTRY_ENTRIES: readonly RegistryEntry[] = [
   {
     name: "DANACO_CODE_CLI_MODELS_OPUS",
     kind: "string",
-    fallback: "claude-opus-4-8",
+    fallback: "danaco-opus-4-8",
     tab: "Code CLI / Modele",
     program: "danaco-code-cli",
     description:
@@ -3281,7 +3281,7 @@ const REGISTRY_ENTRIES: readonly RegistryEntry[] = [
   {
     name: "DANACO_CODE_CLI_MODELS_SONNET",
     kind: "string",
-    fallback: "claude-sonnet-4-5",
+    fallback: "danaco-sonnet-4-5",
     tab: "Code CLI / Modele",
     program: "danaco-code-cli",
     description:
@@ -3319,7 +3319,7 @@ const REGISTRY_ENTRIES: readonly RegistryEntry[] = [
     tab: "Code CLI / Modele",
     program: "danaco-code-cli",
     description:
-      "Ścieżka pliku JSON katalogu modeli (tablica rekordów albo obiekt z polem models) z oknem kontekstu, limitem wyjścia, możliwościami i cennikiem. Katalog wczytuje jedna funkcja dla progu autokompakcji, limitu instrukcji, polecenia /context i wyceny trybu usługi. Pusta wartość albo plik nieczytelny oznacza katalog pusty: rodziny haiku-4-5, sonnet-4-5, sonnet-4-6, opus-4-1, opus-4-8 i fable-5-2 dostają okno, okno maksymalne i limit wyjścia z wbudowanego katalogu modeli, a pozostałe modele wartości DANACO_CODE_CLI_MODEL_UNKNOWN_WINDOW_TOKENS, DANACO_CODE_CLI_MODEL_OUTPUT_DEFAULT_TOKENS i DANACO_CODE_CLI_MODEL_OUTPUT_UPPER_TOKENS. Nazwy z przedrostkiem danaco- odpowiadają rodzinom z przedrostkiem claude-.",
+      "Ścieżka pliku JSON katalogu modeli (tablica rekordów albo obiekt z polem models) z oknem kontekstu, limitem wyjścia, możliwościami i cennikiem. Katalog wczytuje jedna funkcja dla progu autokompakcji, limitu instrukcji, polecenia /context i wyceny trybu usługi. Pusta wartość albo plik nieczytelny oznacza katalog pusty: rodziny haiku-4-5, sonnet-4-5, sonnet-4-6, opus-4-1, opus-4-8 i fable-5-2 dostają okno, okno maksymalne i limit wyjścia z wbudowanego katalogu modeli, a pozostałe modele wartości DANACO_CODE_CLI_MODEL_UNKNOWN_WINDOW_TOKENS, DANACO_CODE_CLI_MODEL_OUTPUT_DEFAULT_TOKENS i DANACO_CODE_CLI_MODEL_OUTPUT_UPPER_TOKENS. Nazwy modeli mają przedrostek danaco-.",
     effect:
       "Zmiana obowiązuje od następnej sesji Code CLI.",
     execution: "brak",
@@ -3327,7 +3327,7 @@ const REGISTRY_ENTRIES: readonly RegistryEntry[] = [
   {
     name: "DANACO_CODE_CLI_MODEL_LEGACY_MEDIUM_OUTPUT_MODELS",
     kind: "list",
-    fallback: ["claude-3-sonnet"],
+    fallback: ["danaco-3-sonnet"],
     tab: "Code CLI / Pozostałe zmienne",
     program: "danaco-code-cli",
     description:
@@ -3349,7 +3349,7 @@ const REGISTRY_ENTRIES: readonly RegistryEntry[] = [
   {
     name: "DANACO_CODE_CLI_MODEL_LEGACY_SMALL_OUTPUT_MODELS",
     kind: "list",
-    fallback: ["claude-3-opus", "claude-3-haiku"],
+    fallback: ["danaco-3-opus", "danaco-3-haiku"],
     tab: "Code CLI / Pozostałe zmienne",
     program: "danaco-code-cli",
     description:

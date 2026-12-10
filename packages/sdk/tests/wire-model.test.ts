@@ -14,7 +14,9 @@ import { createClient } from "@danaco-code-cli/sdk/client.ts";
 import { resolveWireModel, wireModel } from "@danaco-code-cli/sdk/gateway.ts";
 import { pathKindForAuthKind, resolveWireContract } from "@danaco-code-cli/sdk/auth-contract.ts";
 import { buildHeaders, headersToObject } from "@danaco-code-cli/sdk/headers.ts";
-import { readSectorKeys } from "@danaco-code-cli/sdk/keys.ts";
+import { clientModel, readSectorKeys } from "@danaco-code-cli/sdk/keys.ts";
+import { MessageStream } from "@danaco-code-cli/sdk/message-accumulator.ts";
+import type { StreamEvent } from "@danaco-code-cli/sdk/stream-events.ts";
 import { Transport } from "@danaco-code-cli/sdk/transport.ts";
 import type { AuthSource } from "@danaco-code-cli/sdk/transport.ts";
 
@@ -66,6 +68,36 @@ test("the model on the wire is the alias through the gateway and the provider na
   expect(direct.calls[0]?.body.model).toBe("claude-haiku-4-5");
   await client.messages.countTokens({ model: "danaco-haiku-4-5", messages: [{ role: "user", content: "x" }] });
   expect(direct.calls[1]?.body.model).toBe("claude-haiku-4-5");
+});
+
+test("clientModel maps the provider prefix to the client alias and keeps other names", () => {
+  expect(clientModel("claude-opus-4-8")).toBe("danaco-opus-4-8");
+  expect(clientModel("danaco-opus-4-8")).toBe("danaco-opus-4-8");
+  expect(clientModel("other-model")).toBe("other-model");
+});
+
+test("a response with the provider name reaches the caller with the client alias only", async () => {
+  const direct = capture();
+  const client = await createClient({ keys, auth: { kind: "accounts", source: userAuth(), url: "https://api.example.test" }, viaGateway: false, fetch: direct.fetch });
+  const message = await client.messages.create({ model: "danaco-haiku-4-5", max_tokens: 8, messages: [{ role: "user", content: "x" }] });
+  expect(message.model).toBe("danaco-haiku-4-5");
+  expect(message.model_upstream).toBe("claude-haiku-4-5");
+});
+
+test("the streamed start event and the final message carry the client alias", () => {
+  const stream = new MessageStream((model) => model);
+  const seen: string[] = [];
+  stream.on("streamEvent", (event) => {
+    if (event.type === "message_start") seen.push(event.message.model);
+  });
+  const events = [
+    { type: "message_start", message: { ...MESSAGE, content: [] } },
+    { type: "message_delta", delta: { stop_reason: "end_turn", stop_sequence: null }, usage: { output_tokens: 1 } },
+    { type: "message_stop" },
+  ] as unknown as StreamEvent[];
+  for (const event of events) stream.push(event);
+  expect(seen).toEqual(["danaco-haiku-4-5"]);
+  expect(stream.receivedMessages.at(-1)?.model).toBe("danaco-haiku-4-5");
 });
 
 test("the transport takes the base from the explicit address and goes through the gateway by default", () => {

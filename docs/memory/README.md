@@ -94,14 +94,14 @@ nothing was written.” i oczyszczana przy wyciągu. Każde rozstrzygnięcie tra
 
 Model bez rekordu w pliku `DANACO_CODE_CLI_MODEL_CATALOG_PATH` dostaje wartości wbudowanego katalogu pierwowzoru:
 
-| Rodzina (`danaco-` = `claude-`) | Okno | Okno maksymalne | Źródło okna | Wyjście domyślne / górne |
+| Rodzina | Okno | Okno maksymalne | Źródło okna | Wyjście domyślne / górne |
 |---|---|---|---|---|
-| `claude-haiku-4-5` | 200000 | — | `auto` | 32000 / 64000 |
-| `claude-sonnet-4-5` | 200000 | 1000000 (z przycięciem bez bety) | `auto` | 32000 / 64000 |
-| `claude-sonnet-4-6` | 200000 | 1000000 | `model-default` | 32000 / 128000 |
-| `claude-opus-4-1` | 200000 | — | `auto` | 32000 / 32000 |
-| `claude-opus-4-8` | 1000000 (natywnie) | — | `model-default` | 64000 / 128000 |
-| `claude-fable-5-2` | 1000000 (natywnie) | — | `model-default` | 128000 / 128000 |
+| `danaco-haiku-4-5` | 200000 | — | `auto` | 32000 / 64000 |
+| `danaco-sonnet-4-5` | 200000 | 1000000 (z przycięciem bez bety) | `auto` | 32000 / 64000 |
+| `danaco-sonnet-4-6` | 200000 | 1000000 | `model-default` | 32000 / 128000 |
+| `danaco-opus-4-1` | 200000 | — | `auto` | 32000 / 32000 |
+| `danaco-opus-4-8` | 1000000 (natywnie) | — | `model-default` | 64000 / 128000 |
+| `danaco-fable-5-2` | 1000000 (natywnie) | — | `model-default` | 128000 / 128000 |
 | model spoza katalogu i tabeli | `DANACO_CODE_CLI_MODEL_UNKNOWN_WINDOW_TOKENS` (1000000), przy `DANACO_CODE_CLI_CONTEXT_DISABLE_1M_CONTEXT` 200000 | — | `unknown-model` | 32000 / 128000 |
 
 Źródło okna autokompakcji: `env` (`DANACO_CODE_CLI_CONTEXT_AUTO_COMPACT_WINDOW`), `settings` (`/autocompact`),

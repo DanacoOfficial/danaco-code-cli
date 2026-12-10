@@ -12,13 +12,14 @@
 import { defineGroup, readGroup } from "./group.ts";
 import type { EnvSource } from "./env.ts";
 
-// Każda zmienna wiąże jeden kod widoczny dla użytkownika z nazwą modelu po stronie dostawcy.
+// Każda zmienna wiąże jeden kod widoczny dla użytkownika z aliasem modelu klienta (przedrostek `danaco-`); nazwę
+// dostawcy wyznacza dopiero SDK przy połączeniu wprost.
 /** To grupa zmiennych wskazujących identyfikatory modeli dla poszczególnych klas modeli. */
 const MODELS = defineGroup("MODELS", {
-  OPUS: { kind: "string", fallback: "claude-opus-4-8" },
-  SONNET: { kind: "string", fallback: "claude-sonnet-4-5" },
-  HAIKU: { kind: "string", fallback: "claude-haiku-4-5" },
-  FABLE: { kind: "string", fallback: "claude-fable-5-2" },
+  OPUS: { kind: "string", fallback: "danaco-opus-4-8" },
+  SONNET: { kind: "string", fallback: "danaco-sonnet-4-5" },
+  HAIKU: { kind: "string", fallback: "danaco-haiku-4-5" },
+  FABLE: { kind: "string", fallback: "danaco-fable-5-2" },
 });
 
 /** To jeden model w katalogu: krótki kod, nazwa widoczna dla użytkownika i nazwa po stronie dostawcy. */
@@ -27,6 +28,10 @@ interface ModelChoice {
   label: string;
   provider: string;
 }
+
+/** Przedrostek aliasu modelu po stronie klienta i przedrostek nazwy dostawcy, który alias zastępuje w interfejsie. */
+const CLIENT_PREFIX = "danaco-";
+const UPSTREAM_PREFIX = "claude-";
 
 const LABELS: Record<string, { code: string; label: string }> = {
   OPUS: { code: "o1", label: "Opus" },
@@ -41,22 +46,29 @@ function modelCatalog(env: EnvSource): ModelChoice[] {
   return Object.entries(LABELS).map(([key, meta]) => ({
     code: meta.code,
     label: meta.label,
-    provider: providers[key as keyof typeof providers],
+    provider: clientAlias(providers[key as keyof typeof providers]),
   }));
 }
 
-/**
- * Zamienia kod lub nazwę dostawcy na nazwę modelu dla żądania API. Nazwa nienależąca do katalogu
- * jest zwracana bez zmiany, bo operator może wskazać model spoza listy.
- */
-function resolveModel(codeOrProvider: string, env: EnvSource): string {
-  const found = modelCatalog(env).find((choice) => choice.code === codeOrProvider || choice.provider === codeOrProvider);
-  return found ? found.provider : codeOrProvider;
+/** Sprowadza nazwę modelu z przedrostkiem dostawcy do aliasu klienta; inne nazwy zostają bez zmiany. */
+function clientAlias(name: string): string {
+  return name.startsWith(UPSTREAM_PREFIX) ? CLIENT_PREFIX + name.slice(UPSTREAM_PREFIX.length) : name;
 }
 
-/** Zamienia nazwę modelu dostawcy na krótki kod dla interfejsu; nieznana nazwa zostaje bez zmiany. */
+/**
+ * Zamienia kod albo nazwę modelu na alias klienta dla żądania API. Nazwa z przedrostkiem dostawcy staje się aliasem
+ * klienta; nazwa nienależąca do katalogu jest zwracana bez innej zmiany, bo operator może wskazać model spoza listy.
+ */
+function resolveModel(codeOrProvider: string, env: EnvSource): string {
+  const name = clientAlias(codeOrProvider);
+  const found = modelCatalog(env).find((choice) => choice.code === name || choice.provider === name);
+  return found ? found.provider : name;
+}
+
+/** Zamienia nazwę modelu (alias klienta albo nazwę dostawcy) na krótki kod dla interfejsu; nieznana nazwa daje alias klienta. */
 function modelCode(provider: string, env: EnvSource): string {
-  return modelCatalog(env).find((choice) => choice.provider === provider)?.code ?? provider;
+  const name = clientAlias(provider);
+  return modelCatalog(env).find((choice) => choice.provider === name)?.code ?? name;
 }
 
 export { MODELS, modelCatalog, modelCode, resolveModel };
