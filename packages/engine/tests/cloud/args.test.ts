@@ -42,7 +42,11 @@ test("the runner subcommand reads the environment, the name, the capacity and th
     name: "maszyna-7",
     maxSessions: 3,
     workDir: "/robocze",
-  });
+    healthPort: undefined,
+    });
+    expect(parseRunnerArgs(["--health-port", "8787"]).healthPort).toBe(8787);
+    expect(parseRunnerArgs(["--health-port=0"]).healthPort).toBe(0);
+    expect(parseRunnerArgs(["--health-port", "70000"]).healthPort).toBeUndefined();
   expect(parseRunnerArgs(["--max-sessions", "zero"]).maxSessions).toBeUndefined();
   expect(parseRunnerArgs([]).maxSessions).toBeUndefined();
 });

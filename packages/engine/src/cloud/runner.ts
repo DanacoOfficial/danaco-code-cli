@@ -17,6 +17,7 @@ import type { CodeApiClient } from "./client.ts";
 import type { FailureKind, ReleaseOutcome, RunnerAssignment } from "./contract.ts";
 import { CloudUnavailableError, UNAVAILABLE_EXIT_CODE } from "./endpoint.ts";
 import type { SessionProcessFactory } from "./process.ts";
+import type { RunnerMetrics } from "./runner-health.ts";
 import { runSessionWorker } from "./session-worker.ts";
 import type { SessionWorkerOptions } from "./session-worker.ts";
 
@@ -33,6 +34,8 @@ interface RunnerOptions {
   readonly maxSessions?: number;
   readonly pollWaitMs?: number;
   readonly worker?: Pick<SessionWorkerOptions, "pollWaitMs" | "heartbeatMs">;
+  /** Liczniki czytane przez serwer stanu; pętla je uzupełnia. */
+  readonly metrics?: RunnerMetrics;
 }
 
 /** Stała zawiera kod wyjścia programu wykonawczego po poprawnym zakończeniu pracy. */
@@ -97,11 +100,14 @@ async function handleAssignment(options: RunnerOptions, runnerId: string, assign
     if (result.reason === "gateway_lost" || (result.reason === "exited" && result.exitCode !== 0)) {
       await api.reportFailure(runnerId, sessionId, `proces sesji zakończył się kodem ${result.exitCode} (${result.reason})`, failureKind(result.reason)).catch(() => false);
     }
-    const released = await api.releaseSession(runnerId, sessionId, releaseOutcome(result.reason, result.exitCode), result.exitCode);
+    const outcome = releaseOutcome(result.reason, result.exitCode);
+    if (options.metrics !== undefined) options.metrics[outcome === "failed" ? "failed" : "completed"] += 1;
+    const released = await api.releaseSession(runnerId, sessionId, outcome, result.exitCode);
     return released.reset;
   } catch (failure) {
     const message = failure instanceof Error ? failure.message : String(failure);
     log(`[runner] sesja ${sessionId} nie została uruchomiona: ${message}`);
+    if (options.metrics !== undefined) options.metrics.failed += 1;
     await api.reportFailure(runnerId, sessionId, message, "setup").catch(() => false);
     return false;
   } finally {
@@ -135,6 +141,11 @@ async function runRunner(options: RunnerOptions): Promise<number> {
     return failure instanceof CloudUnavailableError ? EXIT_UNAVAILABLE : EXIT_FAILED;
   }
   const runnerId = registration.runnerId;
+  const metrics = options.metrics;
+  if (metrics !== undefined) {
+    metrics.runnerId = runnerId;
+    metrics.capacity = maxSessions;
+  }
   const waitMs = options.pollWaitMs ?? registration.pollWaitMs;
   log(`[runner] zarejestrowano program wykonawczy ${runnerId} w środowisku ${registration.environmentId}`);
 
@@ -148,9 +159,11 @@ async function runRunner(options: RunnerOptions): Promise<number> {
     }
     let assignments: RunnerAssignment[];
     try {
+      if (metrics !== undefined) metrics.polls += 1;
       assignments = await api.pollRunner(runnerId, maxSessions - active.size, waitMs, options.signal);
     } catch (failure) {
       if (options.signal?.aborted) break;
+      if (metrics !== undefined) metrics.pollErrors += 1;
       log(`[runner] odpytanie bramy nie powiodło się: ${failure instanceof Error ? failure.message : String(failure)}`);
       if (failure instanceof CloudAuthError) code = EXIT_FAILED;
       else await pause(1000, options.signal);
@@ -159,10 +172,15 @@ async function runRunner(options: RunnerOptions): Promise<number> {
     for (const assignment of assignments) {
       const running: Promise<void> = handleAssignment(options, runnerId, assignment)
         .then((resetRequested) => void (state.reset ||= resetRequested))
-        .finally(() => void active.delete(running));
+        .finally(() => {
+          active.delete(running);
+          if (metrics !== undefined) metrics.active = active.size;
+        });
       active.add(running);
+      if (metrics !== undefined) metrics.active = active.size;
     }
   }
+  if (metrics !== undefined) metrics.stopping = true;
   await Promise.all(active);
   await api.deregisterRunner(runnerId, state.reset ? "reset" : "shutdown").catch(() => undefined);
   log(`[runner] wyrejestrowano program wykonawczy ${runnerId}${state.reset ? "; maszyna wraca do stanu początkowego" : ""}`);

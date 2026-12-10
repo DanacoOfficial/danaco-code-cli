@@ -381,6 +381,31 @@ class CodeApiClient {
     await this.#send("POST", CODE_PATHS.runnerDeregister(runnerId), { body: { reason }, signal });
   }
 
+  /** Metoda pobiera opis puli programów wykonawczych; zwraca ciało odpowiedzi bramy bez zmian. */
+  async getRunnerPool(poolId: string, signal?: AbortSignal): Promise<unknown> {
+    return (await this.#send("GET", CODE_PATHS.runnerPool(poolId), { signal })).body;
+  }
+
+  /** Metoda pobiera programy wykonawcze puli. */
+  async listPoolRunners(poolId: string, signal?: AbortSignal): Promise<unknown> {
+    return (await this.#send("GET", CODE_PATHS.runnerPoolRunners(poolId), { signal })).body;
+  }
+
+  /** Metoda pobiera metadane sekretów puli (nazwy, daty); brama nie zwraca wartości sekretów. */
+  async listPoolSecrets(poolId: string, signal?: AbortSignal): Promise<unknown> {
+    return (await this.#send("GET", CODE_PATHS.runnerPoolSecrets(poolId), { signal })).body;
+  }
+
+  /** Metoda pobiera sesje puli, opcjonalnie z jednym stanem. */
+  async listPoolSessions(poolId: string, status: string | undefined, signal?: AbortSignal): Promise<unknown> {
+    return (await this.#send("GET", CODE_PATHS.runnerPoolSessions(poolId), { query: { status }, signal })).body;
+  }
+
+  /** Metoda zleca ponowny przydział sesji programowi wykonawczemu. */
+  async requeueRunnerSession(runnerId: string, sessionId: string, signal?: AbortSignal): Promise<unknown> {
+    return (await this.#send("POST", CODE_PATHS.runnerRequeue(runnerId, sessionId), { body: {}, signal })).body;
+  }
+
   /** Metoda zgłasza urządzenie użytkownika w kanałach konta; zgłoszenie tej samej nazwy zwraca ten sam kanał. */
   async registerChannel(input: ChannelRegistrationInput, signal?: AbortSignal): Promise<ChannelRegistration> {
     const body = {

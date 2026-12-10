@@ -28,6 +28,8 @@ import { runRemoteControlSubcommand } from "./remote-control.ts";
 import { cloudRuntime, configureCloud, defaultRuntime } from "./runtime.ts";
 import type { CloudRuntime } from "./runtime.ts";
 import { runRunner } from "./runner.ts";
+import { createRunnerMetrics, startHealthServer } from "./runner-health.ts";
+import type { HealthServer } from "./runner-health.ts";
 import { runCloudTerminal } from "./terminal.ts";
 import { localSessionsRoot, teleportSession } from "./teleport.ts";
 
@@ -35,9 +37,16 @@ import { localSessionsRoot, teleportSession } from "./teleport.ts";
 async function runCloudSubcommand(argv: readonly string[], runtime: CloudRuntime, io: LaunchIo): Promise<number | undefined> {
   if (argv[0] !== "runner") return undefined;
   const abort = processAbort();
+  let health: HealthServer | undefined;
   try {
     const args = parseRunnerArgs(argv.slice(1));
+    const metrics = createRunnerMetrics(args.maxSessions ?? 1);
+    if (args.healthPort !== undefined) {
+      health = startHealthServer(args.healthPort, metrics);
+      io.stderr(`[runner] serwer stanu: http://127.0.0.1:${health.port}/healthz\n`);
+    }
     return await runRunner({
+      metrics,
       api: runtime.createApi(),
       factory: runtime.factory,
       workDir: args.workDir ?? runtime.env["DANACO_CODE_CLI_RUNNER_WORKDIR"] ?? join(dataHome(), "runner"),
@@ -51,6 +60,7 @@ async function runCloudSubcommand(argv: readonly string[], runtime: CloudRuntime
   } catch (error) {
     return failure(error, io);
   } finally {
+    health?.stop();
     abort.dispose();
   }
 }
