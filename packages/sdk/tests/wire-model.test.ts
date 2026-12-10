@@ -42,7 +42,8 @@ function capture(): { calls: Array<{ url: string; body: { model: string; system?
     calls,
     fetch: async (url, init) => {
       calls.push({ url, body: JSON.parse(String(init.body)), headers: new Headers(init.headers) });
-      return new Response(JSON.stringify(MESSAGE), { status: 200, headers: { "content-type": "application/json" } });
+      const body = url.endsWith("/count_tokens") ? { input_tokens: 3 } : MESSAGE;
+      return new Response(JSON.stringify(body), { status: 200, headers: { "content-type": "application/json" } });
     },
   };
 }
@@ -64,7 +65,7 @@ test("the model on the wire is the alias through the gateway and the provider na
   const client = await createClient({ keys, auth: { kind: "accounts", source: userAuth(), url: "https://api.example.test" }, viaGateway: false, fetch: direct.fetch });
   await client.messages.create({ model: "danaco-haiku-4-5", max_tokens: 8, messages: [{ role: "user", content: "x" }] });
   expect(direct.calls[0]?.body.model).toBe("claude-haiku-4-5");
-  await client.messages.countTokens({ model: "danaco-haiku-4-5", messages: [{ role: "user", content: "x" }] });
+  expect(await client.messages.countTokens({ model: "danaco-haiku-4-5", messages: [{ role: "user", content: "x" }] })).toEqual({ input_tokens: 3 });
   expect(direct.calls[1]?.body.model).toBe("claude-haiku-4-5");
 });
 
