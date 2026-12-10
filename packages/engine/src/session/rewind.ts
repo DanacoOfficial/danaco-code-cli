@@ -18,6 +18,7 @@ import type { LoopSignals } from "../engine/signals.ts";
 import type { TurnDriver } from "../engine/turns.ts";
 import type { NativeSession } from "../tools/native-adapter/session.ts";
 import type { PermissionRequest } from "../tools/tool.ts";
+import { t } from "@danaco-code-cli/i18n/catalog.ts";
 
 interface NativeOutcome {
   ok: boolean;
@@ -93,7 +94,10 @@ const CHECKPOINT_TOOL = "SessionCheckpoint";
 /** To identyfikator punktu stanu plików sprzed pierwszej tury. */
 const BASE_POINT = "cp-0";
 /** Komunikat zgłaszany, gdy wskazany punkt stanu plików nie został odnaleziony. */
-const SNAPSHOT_MISSING = "The selected snapshot was not found";
+/** Opis braku wybranego punktu przywracania w języku komunikatów procesu. */
+function snapshotMissing(): string {
+  return t("session.snapshot_missing");
+}
 const REFUSALS: Record<RewindRefusal, string> = {
   turn_running: "turn running",
   target_not_found: "target not found",
@@ -196,17 +200,17 @@ function failedRestore(applied: NativeOutcome, files: readonly string[]): string
   const operations = Array.isArray(applied.data["operations"]) ? applied.data["operations"].length : 0;
   if (applied.ok || operations > 0) return undefined;
   const failed = typeof applied.data["remaining"] === "number" && applied.data["remaining"] > 0 ? applied.data["remaining"] : files.length;
-  return "No files were restored: " + String(failed) + (failed === 1 ? " file" : " files") + " failed (backup missing, or the file could not be updated)";
+  return t("session.files_not_restored", { count: failed });
 }
 
 /** To pliki do stanu sprzed tury: punkt z podglądu SessionRewind, plan i wykonanie SessionCheckpoint. */
 async function restoreFiles(call: NativeCall, turn: number, dryRun: boolean): Promise<FilesRewindResult> {
   const preview = await call(REWIND_TOOL, { action: "preview", turn });
   const point = preview.data["point"];
-  if (!preview.ok || typeof point !== "string") return { canRewind: false, filesChanged: [], error: SNAPSHOT_MISSING };
+  if (!preview.ok || typeof point !== "string") return { canRewind: false, filesChanged: [], error: snapshotMissing() };
   const plan = await call(CHECKPOINT_TOOL, { action: "restore", checkpoint_id: point });
   const planId = plan.data["plan_id"];
-  if (!plan.ok) return { canRewind: false, filesChanged: [], error: SNAPSHOT_MISSING };
+  if (!plan.ok) return { canRewind: false, filesChanged: [], error: snapshotMissing() };
   const files = stepPaths(plan.data);
   if (dryRun || typeof planId !== "string") return { canRewind: true, filesChanged: files };
   const key = approvalKey(CHECKPOINT_TOOL, planId);
@@ -229,16 +233,16 @@ function firstLine(text: string): string {
 function pointBefore(turn: number, points: readonly Record<string, unknown>[]): string {
   if (turn === 1) return BASE_POINT;
   const point = [...points].find((item) => item["kind"] === "auto" && item["turn"] === turn - 1);
-  return typeof point?.["id"] === "string" ? point["id"] : "no checkpoint";
+  return typeof point?.["id"] === "string" ? point["id"] : t("session.no_checkpoint");
 }
 
 async function listTurns(options: RewinderOptions): Promise<string> {
   const turns = options.conversation()?.turns() ?? [];
-  if (turns.length === 0) return "No turns to rewind.";
+  if (turns.length === 0) return t("session.no_turns");
   const listed = await options.call(CHECKPOINT_TOOL, { action: "list", limit: 1000 });
   const points = (Array.isArray(listed.data["points"]) ? listed.data["points"] : []).map(dataOf);
-  const lines = turns.map((turn) => "  " + String(turn.number) + ". " + new Date(turn.startedAt).toISOString() + " · before: " + pointBefore(turn.number, points) + " · " + firstLine(turn.message));
-  return ["Turns (rewind with /rewind <turn> [both|conversation|code]):", ...lines].join("\n");
+  const lines = turns.map((turn) => t("session.turn_line", { turn: String(turn.number), time: new Date(turn.startedAt).toISOString(), point: pointBefore(turn.number, points), message: firstLine(turn.message) }));
+  return [t("session.turns_title"), ...lines].join("\n");
 }
 
 async function cutConversation(control: ConversationControl, turn: number): Promise<{ removed: number; prefill: string | undefined }> {
@@ -249,18 +253,18 @@ async function cutConversation(control: ConversationControl, turn: number): Prom
 
 async function rewindTurn(options: RewinderOptions, turn: number, mode: RewindMode): Promise<TurnRewindOutcome> {
   const control = options.conversation();
-  if (control === undefined) return { ok: false, text: "Conversation control is not available in this session." };
-  if (!control.turns().some((item) => item.number === turn)) return { ok: false, text: "Turn " + String(turn) + " does not exist in this conversation." };
+  if (control === undefined) return { ok: false, text: t("session.control_unavailable") };
+  if (!control.turns().some((item) => item.number === turn)) return { ok: false, text: t("session.turn_missing", { turn: String(turn) }) };
   const lines: string[] = [];
   if (mode !== "conversation") {
     const files = await restoreFiles(options.call, turn, false);
-    if (files.error !== undefined) return { ok: false, text: "Files not rewound: " + files.error + "." };
-    lines.push("Files restored to the state before turn " + String(turn) + ": " + String(files.filesChanged.length) + " changed.");
+    if (files.error !== undefined) return { ok: false, text: t("session.files_not_rewound", { error: files.error }) };
+    lines.push(t("session.files_restored", { turn: String(turn), changed: String(files.filesChanged.length) }));
   }
   if (mode === "code") return { ok: true, text: lines.join("\n") };
   const cut = await cutConversation(control, turn);
-  if (cut.removed === 0) return { ok: false, text: [...lines, "Conversation not rewound: turn " + String(turn) + " was compacted."].join("\n") };
-  lines.push("Conversation rewound to before turn " + String(turn) + " (" + String(cut.removed) + " turn(s) removed).");
+  if (cut.removed === 0) return { ok: false, text: [...lines, t("session.turn_compacted", { turn: String(turn) })].join("\n") };
+  lines.push(t("session.conversation_rewound", { turn: String(turn), removed: String(cut.removed) }));
   return { ok: true, text: lines.join("\n"), ...(cut.prefill === undefined ? {} : { prefill: cut.prefill }) };
 }
 
@@ -278,7 +282,7 @@ async function rewindConversation(options: RewinderOptions, request: Conversatio
 
 async function rewindFiles(options: RewinderOptions, messageId: string, dryRun: boolean): Promise<FilesRewindResult> {
   const target = options.resolve(messageId);
-  if (target?.kind !== "prompt") return { canRewind: false, filesChanged: [], error: SNAPSHOT_MISSING };
+  if (target?.kind !== "prompt") return { canRewind: false, filesChanged: [], error: snapshotMissing() };
   return restoreFiles(options.call, target.turn, dryRun);
 }
 
@@ -417,7 +421,7 @@ function sessionPorts(options: SessionPortsOptions): { rewind: Rewinder; rowTurn
   return { rewind, rowTurn };
 }
 
-export { SNAPSHOT_MISSING, createRewinder, hostApproved, isExpired, nativeCall, readChain, rewindTarget, sessionPorts, transcriptLedger };
+export { snapshotMissing, createRewinder, hostApproved, isExpired, nativeCall, readChain, rewindTarget, sessionPorts, transcriptLedger };
 export type { NativeCall, Rewinder, RewinderOptions };
 
 // Copyright (c) 2026 Danaco Official | Danaco Holding Group Sp. z o.o. All rights reserved.

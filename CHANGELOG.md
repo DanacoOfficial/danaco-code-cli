@@ -39,6 +39,9 @@ Format według [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/), w
 
 ### Fixed
 
+- Komunikaty sesji (wznowienie, rozwidlenie, gałąź, przewinięcie, kompakcja, błędy flag `--session-id`, `--resume`, `--continue`,
+  `--no-session-persistence` i odczytu zapisanej rozmowy) pochodzą z katalogów `packages/i18n`: po angielsku domyślnie, po polsku według
+  wybranego języka. Tytuły gałęzi zapisywane w plikach sesji pozostają bez zmian.
 - Tryb terminala i wydruku odczytuje flagi parserem wspólnym z trybem usługi: flagi (`--add-dir`, `--allowedTools`, `--settings` i inne) nie trafiają już
   do treści wiadomości, a nieznana opcja kończy program kodem 2 z komunikatem zamiast wysyłki do modelu.
 - `--permission-mode`, `--max-turns` i `--verbose` bez `-p` otwierają sesję interaktywną zamiast wysyłać do modelu pustą wiadomość.

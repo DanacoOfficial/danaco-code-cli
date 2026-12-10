@@ -50,6 +50,7 @@ import type {
   SessionTransition,
   TranscriptEntry,
 } from "./types.ts";
+import { t } from "@danaco-code-cli/i18n/catalog.ts";
 
 const DIRECTORY_MODE = 0o700;
 const SAFE_SESSION_ID = /^[A-Za-z0-9][A-Za-z0-9._-]*$/;
@@ -135,7 +136,7 @@ function diskPorts(keys: EngineKeys, env: EnvSource): { images: ImagePort; lock:
 }
 
 function notFound(target: string): DanacoError {
-  return new DanacoError("ERR_ENGINE_RESUME", `No conversation found with session ID: ${target}`);
+  return new DanacoError("ERR_ENGINE_RESUME", t("session.not_found", { id: target }));
 }
 
 function inUse(id: string): DanacoError {

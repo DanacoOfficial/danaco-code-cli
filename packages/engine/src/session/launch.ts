@@ -15,18 +15,14 @@ import type { CliOptions } from "../service/cli-args.ts";
 import { latestSession, readSession, sameDirectory, sessionCwd, sessionExists, sessionsMatching, sessionsTitled } from "./locate.ts";
 import type { SessionPlace, SessionSummary } from "./locate.ts";
 import type { SessionLaunch } from "./types.ts";
+import { t } from "@danaco-code-cli/i18n/catalog.ts";
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const PICK_LIMIT = 20;
-const SESSION_ID_WITHOUT_FORK =
-  "Error: --session-id can only be used with --continue or --resume if --fork-session is also specified.";
-const INVALID_SESSION_ID = "Error: Invalid session ID. Must be a valid UUID.";
-const PERSISTENCE_OUTSIDE_PRINT = "Error: --no-session-persistence can only be used with --print mode.";
-const NOTHING_TO_CONTINUE = "No conversation found to continue";
-/** Komunikat zgłaszany, gdy nie znaleziono rozmowy do wznowienia. */
-const NOTHING_TO_RESUME = "No conversations found to resume.";
-const PRINT_RESUME_USAGE =
-  "Error: --resume requires a valid session ID or session title when used with --print. Usage: danaco-code -p --resume <session-id|title>";
+/** Komunikat zgłaszany, gdy nie znaleziono rozmowy do wznowienia, w języku komunikatów procesu. */
+function nothingToResume(): string {
+  return t("session.nothing_to_resume");
+}
 
 type SessionTarget = Extract<SessionLaunch, { kind: "resume" }>["target"];
 
@@ -64,7 +60,7 @@ function open(launch: SessionLaunch): LaunchPlan {
 }
 
 function notFound(value: string): string {
-  return `No conversation found with session ID: ${value}`;
+  return t("session.not_found", { id: value });
 }
 
 function sessionInUse(options: CliOptions, place: SessionPlace, id: string): boolean {
@@ -75,11 +71,11 @@ function sessionInUse(options: CliOptions, place: SessionPlace, id: string): boo
 function checkFlags(options: CliOptions, context: LaunchContext): string | undefined {
   const id = options.sessionId;
   if (id) {
-    if ((options.continue || options.resume !== undefined) && !options.forkSession) return SESSION_ID_WITHOUT_FORK;
-    if (!isUuid(id)) return INVALID_SESSION_ID;
-    if (sessionInUse(options, context.place, id)) return `Error: Session ID ${id} is already in use.`;
+    if ((options.continue || options.resume !== undefined) && !options.forkSession) return t("session.id_without_fork");
+    if (!isUuid(id)) return t("session.invalid_id");
+    if (sessionInUse(options, context.place, id)) return t("session.id_in_use", { id });
   }
-  if (options.noSessionPersistence && !context.print) return PERSISTENCE_OUTSIDE_PRINT;
+  if (options.noSessionPersistence && !context.print) return t("session.persistence_print_only");
   return undefined;
 }
 
@@ -105,12 +101,12 @@ function resumeLaunch(options: CliOptions, target: SessionTarget, truncates: boo
 function continuePlan(options: CliOptions, context: LaunchContext): LaunchPlan {
   const latest = latestSession(context.place, context.cwd, context.pid);
   if (latest) return open(resumeLaunch(options, { sessionId: latest.sessionId }, false));
-  return context.terminal ? refuse(NOTHING_TO_CONTINUE) : open(newLaunch(options));
+  return context.terminal ? refuse(t("session.nothing_to_continue")) : open(newLaunch(options));
 }
 
 function ambiguous(value: string, sessions: readonly SessionSummary[]): string {
   const lines = sessions.map((session) => `  ${session.sessionId}  (modified ${new Date(session.modified).toISOString()})`);
-  return [`Error: --resume "${value}" matches ${sessions.length} sessions. Pass one of these session IDs to disambiguate:`, ...lines].join("\n");
+  return [t("session.resume_ambiguous", { value, matches: String(sessions.length) }), ...lines].join("\n");
 }
 
 /** Wartość niebędąca UUID ani ścieżką jest tytułem; w terminalu bez dokładnego trafienia otwiera wykaz. */
@@ -121,10 +117,10 @@ function titlePlan(options: CliOptions, value: string, context: LaunchContext): 
   if (titled.length > 1) return refuse(ambiguous(value, titled));
   if (!context.terminal) {
     const provided = value === "" ? "" : `. Provided value "${value}" is not a UUID and does not match any session title.`;
-    return refuse(PRINT_RESUME_USAGE + provided);
+    return refuse(t("session.print_resume_usage") + provided);
   }
   const sessions = sessionsMatching(context.place, context.cwd, value, PICK_LIMIT);
-  if (sessions.length === 0) return refuse(NOTHING_TO_RESUME);
+  if (sessions.length === 0) return refuse(nothingToResume());
   return { kind: "pick", sessions, open: (sessionId) => resumeLaunch(options, { sessionId }, false) };
 }
 
@@ -136,7 +132,7 @@ function shellQuote(path: string): string {
 function foundPlan(options: CliOptions, target: SessionTarget, cwd: string | undefined, context: LaunchContext): LaunchPlan {
   if (!context.terminal || cwd === undefined || sameDirectory(cwd, context.cwd)) return open(resumeLaunch(options, target, !context.terminal));
   const value = "sessionId" in target ? target.sessionId : shellQuote(target.path);
-  return refuse(`This conversation is from a different directory.\nTo resume, run:\n  cd ${shellQuote(cwd)} && danaco-code --resume ${value}`);
+  return refuse(t("session.other_directory", { directory: shellQuote(cwd), value }));
 }
 
 function resumePlan(options: CliOptions, context: LaunchContext): LaunchPlan {
@@ -168,7 +164,7 @@ function sessionLaunchFrom(options: CliOptions, context: LaunchContext): LaunchP
   return open(newLaunch(options));
 }
 
-export { NOTHING_TO_RESUME, sessionLaunchFrom };
+export { nothingToResume, sessionLaunchFrom };
 export type { LaunchContext, LaunchPlan };
 
 // Copyright (c) 2026 Danaco Official | Danaco Holding Group Sp. z o.o. All rights reserved.

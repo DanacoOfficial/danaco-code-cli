@@ -75,8 +75,10 @@ import type { OutputStyleEntry } from "../output-styles/select.ts";
 import { normalizeUsage } from "@danaco-code-cli/sdk/usage.ts";
 import type { RestoredSession, SessionRecord } from "../session/resume.ts";
 import type { Rewinder } from "../session/rewind.ts";
+import { snapshotMissing } from "../session/rewind.ts";
 import { branchSwitch, forkSwitch, resumeSwitch } from "../session/switch.ts";
 import type { SessionSwitcher, SwitchOutcome } from "../session/switch.ts";
+import { t } from "@danaco-code-cli/i18n/catalog.ts";
 
 /**
  * Typ opisuje zdarzenia tury, czyli zdarzenia pętli i surowe zdarzenia strumienia API dla wiadomości częściowych.
@@ -468,19 +470,19 @@ async function runService(options: ServiceOptions): Promise<number> {
   /** Polecenie Operatora wykonuje się wyłącznie dla wiersza wejścia klienta; wynik narzędzia nadchodzi zdarzeniem. */
   const runOperatorEffect = (effect: CommandEffect | undefined, row: UserInputRow): string | undefined => {
     if (effect?.kind !== "operatorTool") return undefined;
-    if (operator === undefined || !isOperatorRow(row)) return "Operator command rejected: the input does not come from the Operator channel.";
+    if (operator === undefined || !isOperatorRow(row)) return t("session.operator_rejected");
     return operator.command(effect).text;
   };
 
   /** Funkcja wykonuje kompakcję na żądanie w kolejce usługi: wiersz granicy poprzedza wynik polecenia, a błąd trafia do tekstu wyniku. */
   const runCompaction = async (instructions: string): Promise<string> => {
-    if (engine.compact === undefined) return "Compaction is not available in this session.";
+    if (engine.compact === undefined) return t("session.compact_unavailable");
     const controller = new AbortController();
     current = { controller, toolUseId: "" };
     try {
       const events: ServiceTurnEvents = { compacted: (outcome) => writer.write(boundaryRow(outcome, options.newUuid(), sessionId)) };
       const outcome = await engine.compact(instructions === "" ? {} : { instructions }, events, controller.signal);
-      return `Conversation compacted: ${outcome.preTokens} → ${outcome.postTokens} tokens.`;
+      return t("session.compacted", { before: String(outcome.preTokens), after: String(outcome.postTokens) });
     } catch (failure) {
       return failure instanceof Error ? failure.message : String(failure);
     } finally {
@@ -492,20 +494,20 @@ async function runService(options: ServiceOptions): Promise<number> {
   const runContextEffect = async (effect: CommandEffect | undefined): Promise<string | undefined> => {
     if (effect?.kind === "compact") return runCompaction(effect.instructions);
     if (effect?.kind !== "setAutoCompact") return undefined;
-    return engine.setAutoCompact?.(effect.tokens) ?? "The auto-compact window cannot be set in this session.";
+    return engine.setAutoCompact?.(effect.tokens) ?? t("session.autocompact_unavailable");
   };
 
   /** Panel zadań w tle; akcję sterującą wykonuje wyłącznie wiersz wejścia Operatora. */
   const runPanelEffect = (effect: CommandEffect | undefined, row: UserInputRow): { text: string; view?: ViewModel } | undefined => {
     const action = workPanelAction(effect);
     if (action === undefined) return undefined;
-    if (action.kind !== "show" && !isOperatorRow(row)) return { text: "Operator command rejected: the input does not come from the Operator channel." };
+    if (action.kind !== "show" && !isOperatorRow(row)) return { text: t("session.operator_rejected") };
     return sessionWorkPanel(engine.session.dir, action, options.clock.now());
   };
 
   /** Przewinięcie poleceniem `/rewind` w usłudze wykonuje się bez pytania; bez tury wypisuje wykaz tur. */
   const runRewind = async (effect: Extract<CommandEffect, { kind: "rewind" }>): Promise<SwitchOutcome> => {
-    if (engine.rewind === undefined) return { text: "Rewind is not available in this session.", error: true };
+    if (engine.rewind === undefined) return { text: t("session.rewind_unavailable"), error: true };
     if (effect.turn === undefined) return { text: await engine.rewind.list(), error: false };
     const outcome = await engine.rewind.turn(effect.turn, effect.mode ?? "both");
     return { text: outcome.text, error: !outcome.ok };
@@ -520,7 +522,7 @@ async function runService(options: ServiceOptions): Promise<number> {
     }
     if (effect?.kind !== "resume" && effect?.kind !== "fork" && effect?.kind !== "branch") return undefined;
     const sessions = options.sessions;
-    if (sessions === undefined) return { text: "Session commands are not available in this session.", error: true };
+    if (sessions === undefined) return { text: t("slash.no_sessions"), error: true };
     if (effect.kind === "resume") return resumeSwitch(sessions, sessionId, effect.sessionId);
     return effect.kind === "fork" ? forkSwitch(sessions, sessionId, effect.prompt) : branchSwitch(sessions, sessionId, effect.title);
   };
@@ -877,7 +879,7 @@ async function runService(options: ServiceOptions): Promise<number> {
   }
 
   function rewindFiles(request: { messageId: string; dryRun: boolean }): Promise<{ canRewind: boolean; filesChanged: string[]; error?: string }> {
-    return queued(async () => (engine.rewind === undefined ? { canRewind: false, filesChanged: [], error: "The selected snapshot was not found" } : engine.rewind.files(request.messageId, request.dryRun)));
+    return queued(async () => (engine.rewind === undefined ? { canRewind: false, filesChanged: [], error: snapshotMissing() } : engine.rewind.files(request.messageId, request.dryRun)));
   }
 
   const respond = (requestId: string, result: ControlResult): void => {

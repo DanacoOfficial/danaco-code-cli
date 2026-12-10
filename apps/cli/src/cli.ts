@@ -30,7 +30,7 @@ import { readEngineKeys } from "@danaco-code-cli/engine/engine/keys.ts";
 import { checkStreamOptions, parseCliArguments, permissionFlags, usesServiceFlags } from "@danaco-code-cli/engine/service/cli-args.ts";
 import type { CliOptions } from "@danaco-code-cli/engine/service/cli-args.ts";
 import { refuseServiceLaunch, startPrintMode } from "@danaco-code-cli/engine/service/start.ts";
-import { NOTHING_TO_RESUME, sessionLaunchFrom } from "@danaco-code-cli/engine/session/launch.ts";
+import { nothingToResume, sessionLaunchFrom } from "@danaco-code-cli/engine/session/launch.ts";
 import type { LaunchPlan } from "@danaco-code-cli/engine/session/launch.ts";
 import type { SessionLaunch } from "@danaco-code-cli/engine/session/types.ts";
 import { sessionPlace } from "@danaco-code-cli/engine/session/locate.ts";
@@ -502,7 +502,7 @@ async function serviceMode(
   const effectiveEnv = withMcpConfigFlags(withLegacyEnv(resolveSettings(env, readSettingsFile, cwd, userConfigDirectory(env))), options.mcpConfig, options.strictMcpConfig);
   const plan = planLaunch(options, effectiveEnv, cwd, false, options.print);
   if (plan.kind !== "open") {
-    const message = plan.kind === "refuse" ? plan.message : NOTHING_TO_RESUME;
+    const message = plan.kind === "refuse" ? plan.message : nothingToResume();
     return refuseServiceLaunch(message, checked.settings, (text) => process.stdout.write(text), (text) => process.stderr.write(text));
   }
   const hooks = createEngineHooks({ env: effectiveEnv, cwd });
@@ -571,7 +571,7 @@ async function resolveLaunch(argv: string[], env: EnvSource, cwd: string, ask: (
   const plan = planLaunch(parseCliArguments(argv), env, cwd, ask !== undefined, ask === undefined);
   if (plan.kind === "open") return plan.launch;
   if (plan.kind === "pick" && ask !== undefined) return pickSession(plan, ask);
-  process.stderr.write(`${plan.kind === "refuse" ? plan.message : NOTHING_TO_RESUME}\n`);
+  process.stderr.write(`${plan.kind === "refuse" ? plan.message : nothingToResume()}\n`);
   return 1;
 }
 

@@ -12,7 +12,7 @@
 import { describe, expect, test } from "bun:test";
 import { APPROVAL_EXPIRED, CALL_INTERRUPTED, NOT_IN_COPY, applyPlaceholders, classifyTail, planResume, resumeConversation, sessionModel } from "@danaco-code-cli/engine/session/resume.ts";
 import type { ResumeEntry } from "@danaco-code-cli/engine/session/resume.ts";
-import { SNAPSHOT_MISSING, createRewinder, hostApproved, isExpired, rewindTarget } from "@danaco-code-cli/engine/session/rewind.ts";
+import { snapshotMissing, createRewinder, hostApproved, isExpired, rewindTarget } from "@danaco-code-cli/engine/session/rewind.ts";
 import type { NativeCall, RewinderOptions } from "@danaco-code-cli/engine/session/rewind.ts";
 import type { ConversationControl } from "@danaco-code-cli/engine/engine/conversation.ts";
 import { branchTitle, chooseResume } from "@danaco-code-cli/engine/session/switch.ts";
@@ -182,7 +182,7 @@ describe("rewind", () => {
 
   test("a missing checkpoint and a restore that changed no file are reported as in the original", async () => {
     const missing = rewinder(async () => ({ ok: false, text: "Brak punktu automatycznego sprzed tury 2.", data: {} })).rewind;
-    expect(await missing.files("m2", false)).toEqual({ canRewind: false, filesChanged: [], error: SNAPSHOT_MISSING });
+    expect(await missing.files("m2", false)).toEqual({ canRewind: false, filesChanged: [], error: snapshotMissing() });
     expect(await missing.turn(2, "code")).toEqual({ ok: false, text: "Files not rewound: The selected snapshot was not found." });
     const failing: NativeCall = async (tool, input) => {
       if (tool === "SessionRewind") return { ok: true, text: "", data: { point: "cp-0" } };
