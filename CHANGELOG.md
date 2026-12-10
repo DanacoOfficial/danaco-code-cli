@@ -32,6 +32,7 @@ Format według [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/), w
 - Polecenie `danaco-code tokens count|diff --model <id>`: liczenie tokenów pliku i różnicy dwóch wersji (ref git albo drugi plik) punktem `count_tokens` (`docs/tokens-command.md`).
 - Narzędzia testów przeglądarki (`src/browser-test/tools.ts`): instalacja przypiętego serwera przeglądarki (blokada z sumami, `--ignore-scripts`), prywatne katalogi uruchomień z porządkowaniem, kontrola praw katalogów wykonywanych, katalog podręczny poza projektem i wybór przeglądarki (`docs/browser-test-tools.md`).
 - Format specyfikacji testu przeglądarki (`src/browser-test/spec.ts`): front matter, tytuł, kroki, kryteria Must i Must not, znacznik `{run}`, błędy i ostrzeżenia, wczytywanie katalogu `.danaco-test/specs` (`docs/browser-test-spec.md`).
+- Konfiguracja testów przeglądarki (`src/browser-test/rc.ts`): odczyt `.danaco-testrc`, adres bazowy, dozwolone adresy i rozpoznanie hosta lokalnego (`docs/browser-test-rc.md`).
 - Kontrola wywołań narzędzi przeglądarki w testach E2E (`src/browser-test/vet.ts`): sekrety, klawisze, pliki przebiegów i dozwolone adresy (`docs/browser-test-vet.md`).
 - SDK: opcja `hooks` (hooki w procesie klienta, żądanie `hook_callback`, rejestracja w `initialize`; `docs/agent-sdk.md`).
 - Szablony agentów (`src/agents/templates.ts`): dokument z sekcjami agent.md, environment.yaml i session.yaml, katalogi `DANACO_CODE_CLI_AGENT_TEMPLATES_DIRS`,
