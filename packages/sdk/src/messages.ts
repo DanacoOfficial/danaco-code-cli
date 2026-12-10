@@ -25,6 +25,8 @@ import type { EnvelopedEvent } from "./envelope.ts";
 import { ApiError } from "./errors.ts";
 import { mergeBetas, resolveWireModel, upstreamModelFor } from "./gateway.ts";
 import { ensureSanctionedIdentity, forbiddenFieldFor } from "./auth-contract.ts";
+import { ToolRunner } from "./tool-runner.ts";
+import type { ToolRunnerParams } from "./tool-runner.ts";
 import type { AuthPathKind } from "./auth-contract.ts";
 
 /** To opcje jednego wywołania zasobu: limit czasu, ponowienia, sygnał i metadane sesji. */
@@ -58,6 +60,11 @@ function calculateNonstreamingTimeoutMs(maxTokens: number, keys: SectorKeys, mod
   if (expectedMs > defaultMs || (modelOutputLimit !== undefined && maxTokens > modelOutputLimit))
     throw new DanacoError("STREAMING_REQUIRED", STREAMING_REQUIRED_MESSAGE);
   return defaultMs;
+}
+
+/** To wynik zliczenia tokenów żądania: liczba tokenów wejścia dla wskazanego modelu. */
+interface TokenCount {
+  input_tokens: number;
 }
 
 /** To strumień zdarzeń opakowanych wraz z dostępem do finalnej wiadomości po zakończeniu. */
@@ -120,11 +127,21 @@ class Messages {
   /**
    * Zlicza tokeny żądania; bez wyliczania limitu czasu, z tymi samymi nagłówkami co tworzenie.
    */
-  async countTokens(params: Omit<MessageCreateParams, "max_tokens" | "stream"> & { max_tokens?: number }, options: CallOptions = {}): Promise<unknown> {
+  async countTokens(params: Omit<MessageCreateParams, "max_tokens" | "stream"> & { max_tokens?: number }, options: CallOptions = {}): Promise<TokenCount> {
     const body = { ...params, max_tokens: params.max_tokens ?? 0 } as MessageCreateParams;
     const request = this.#requestFor(body, options, options.timeoutMs ?? this.#keys.requestTimeoutSeconds * 1000, COUNT_TOKENS_PATH);
     const { data } = await this.#transport.request(request);
-    return data;
+    const count = (data as Partial<TokenCount> | null)?.input_tokens;
+    if (typeof count !== "number") throw new DanacoError("COUNT_TOKENS_RESPONSE", "The token count response has no input_tokens number.");
+    return { input_tokens: count };
+  }
+
+  /**
+   * Tworzy pętlę narzędzi nad tym zasobem: wywołania narzędzi z funkcją `run` są wykonywane, a wyniki wracają
+   * do modelu do odpowiedzi bez wywołań albo do limitu `max_iterations`.
+   */
+  toolRunner(params: ToolRunnerParams, options: CallOptions = {}): ToolRunner {
+    return new ToolRunner(this, params, options);
   }
 
   /** Otwiera strumień zdarzeń w kopertach z jednym identyfikatorem żądania; `finalMessage()` dzieli połączenie. */
@@ -225,7 +242,7 @@ class Messages {
   }
 }
 
-export type { CallOptions, IdentityGate, MessageStreamResult };
+export type { CallOptions, IdentityGate, MessageStreamResult, TokenCount };
 export { Messages, assertVersionContract, calculateNonstreamingTimeoutMs, normalizeOutputFormat, MESSAGES_PATH, COUNT_TOKENS_PATH, STREAMING_REQUIRED_MESSAGE, ADAPTIVE_THINKING_MODELS };
 
 // Copyright (c) 2026 Danaco Official | Danaco Holding Group Sp. z o.o. All rights reserved.

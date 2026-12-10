@@ -98,7 +98,7 @@ test("Messages.stream yields enveloped events with one request id, skips ping, a
 
 test("createClient wires custom operator headers without authorization and detects when auth identity changes", async () => {
   const customKeys = readSectorKeys({ DANACO_CODE_CLI_SDK_CUSTOM_HEADERS: "X-Team: blue\nAuthorization: Bearer leak\nno-colon-line\n  X-Env : prod " });
-  const { calls, fetchFunction } = fetchRecorder(() => new Response("{}", { headers: { "content-type": "application/json" } }));
+  const { calls, fetchFunction } = fetchRecorder(() => new Response('{"input_tokens":2}', { headers: { "content-type": "application/json" } }));
   const resolved: ResolvedAuth = { kind: "token", provider: staticProvider("TOKEN-A", "env"), url: "https://api.danaco.test" };
   const client = await createClient({ keys: customKeys, auth: resolved, fetch: fetchFunction });
   await client.messages.countTokens({ model: "danaco-haiku-4-5", messages: [{ role: "user", content: "hi" }] });
