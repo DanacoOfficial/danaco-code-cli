@@ -42,6 +42,7 @@ import type { ConversationPorts } from "../tools/conversation/index.ts";
 import { askConversationPorts } from "./conversation-ports.ts";
 import { autoMemoryPort, memoryTools, workspaceTools } from "../tools/workspace/index.ts";
 import type { WorkspacePorts } from "../tools/workspace/index.ts";
+import { artifactTools } from "../tools/artifacts/index.ts";
 import { TriggerStore, projectAndTriggerTools, startTriggerServer } from "../tools/projects/index.ts";
 import type { ProjectPorts, TriggerDispatch, TriggerPorts, TriggerServer } from "../tools/projects/index.ts";
 import { CONVERSATION_AREA, postInbox } from "../tools/conversation/index.ts";
@@ -796,6 +797,10 @@ async function createEngine(options: EngineOptions): Promise<Engine> {
   const projectPorts: ProjectPorts = { root: () => join(dataDirectory, "projects") };
   const triggerPorts: TriggerPorts = { root: () => triggerStore.root, dispatch: dispatchTrigger, baseUrl: () => triggerServer?.url };
   for (const tool of projectAndTriggerTools(projectPorts, triggerPorts)) {
+    registry.unregister(tool.name);
+    registry.register(tool);
+  }
+  for (const tool of artifactTools({ root: () => join(dataDirectory, "artifacts") })) {
     registry.unregister(tool.name);
     registry.register(tool);
   }
