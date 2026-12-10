@@ -424,6 +424,17 @@ const REGISTRY_ENTRIES: readonly RegistryEntry[] = [
     execution: "brak",
   },
   {
+    name: "DANACO_CODE_CLI_AGENT_TEMPLATES_DIRS",
+    kind: "list",
+    fallback: [".danaco/templates"],
+    tab: "Code CLI / Agenci w tle",
+    program: "danaco-code-cli",
+    description:
+      "Katalogi z szablonami agentów: pliki .md z nagłówkiem (title, description, console_key, order) i sekcjami agent.md, environment.yaml oraz session.yaml. Klucz szablonu jest typem agenta w rejestrze definicji; definicja z pliku o tej samej nazwie ma pierwszeństwo.",
+    effect: "Zmiana obowiązuje od następnej sesji Code CLI.",
+    execution: "brak",
+  },
+  {
     name: "DANACO_CODE_CLI_AGENT_TYPE",
     kind: "string",
     fallback: null,

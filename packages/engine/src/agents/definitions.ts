@@ -18,10 +18,12 @@ import { loadDefinitions } from "./definition-loader.ts";
 import type { SourceDir } from "./definition-loader.ts";
 import type { AgentSource, AgentSpec, IsolationMode, LaunchMode } from "./types.ts";
 import type { AgentDefinition, DefinitionRegistry, ObserverConfig, SpawnGate } from "./shared-types.ts";
+import { definitionFromTemplate, loadTemplates } from "./templates.ts";
 
 /** To grupa konfiguracji definicji agentów: katalogi definicji, pamięć, włączenie wbudowanych, obserwatorzy oraz postęp. */
 const AGENT_DEFINITIONS = defineGroup("AGENT", {
   DEFINITIONS_DIRS: { kind: "list", fallback: [".danaco/agents"] },
+  TEMPLATES_DIRS: { kind: "list", fallback: [".danaco/templates"] },
   MEMORY_DIR: { kind: "optional" },
   BUILTINS_DISABLE: { kind: "boolean", fallback: false },
   OBSERVERS_ENABLE: { kind: "boolean", fallback: false },
@@ -34,6 +36,7 @@ const AGENT_DEFINITIONS = defineGroup("AGENT", {
 /** To rozpoznana konfiguracja definicji agentów: katalogi, katalog pamięci, włączenie wbudowanych, obserwatorzy oraz postęp. */
 interface AgentDefinitionsConfig {
   definitionDirs: string[];
+  templateDirs: string[];
   memoryDir: string | undefined;
   builtinsEnabled: boolean;
   observers: ObserverConfig;
@@ -50,6 +53,7 @@ function readAgentDefinitionsConfig(env?: EnvSource): AgentDefinitionsConfig {
   const values = readGroup(AGENT_DEFINITIONS, env);
   return {
     definitionDirs: values.DEFINITIONS_DIRS,
+    templateDirs: values.TEMPLATES_DIRS,
     memoryDir: values.MEMORY_DIR,
     builtinsEnabled: !values.BUILTINS_DISABLE,
     observers: { enabled: values.OBSERVERS_ENABLE, agentType: values.OBSERVER_TYPE ?? "", everyNTurns: values.OBSERVER_EVERY_TURNS },
@@ -195,7 +199,9 @@ function loadDefinitionRegistry(env?: EnvSource): AgentRegistry {
   const config = readAgentDefinitionsConfig(env);
   const dirs: SourceDir[] = config.definitionDirs.map((dir) => ({ dir, source: "project" as AgentSource }));
   const loaded = loadDefinitions(dirs);
-  return buildRegistry(loaded.definitions, env);
+  const templates = loadTemplates(config.templateDirs, env ?? {}).templates.map((template) => definitionFromTemplate(template));
+  const fromFiles = new Set(loaded.definitions.map((definition) => definition.name));
+  return buildRegistry([...templates.filter((definition) => !fromFiles.has(definition.name)), ...loaded.definitions], env);
 }
 
 export {

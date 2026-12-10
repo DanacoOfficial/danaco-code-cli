@@ -118,5 +118,18 @@
   "slash.reload_unknown": "Unknown reload target: {target}.",
   "slash.rewind_cancelled": "Rewind cancelled.",
   "slash.rewind_impossible": "Rewind not possible: {message}",
-  "slash.rewind_question": "Rewind to turn {turn}? [y/N] "
+  "slash.rewind_question": "Rewind to turn {turn}? [y/N] ",
+  "templates.budget": "Budget: {amount} {currency}",
+  "templates.disallowed": "Disallowed tools: {tools}",
+  "templates.environment": "Environment: {type}, network {network}, hosts: {hosts}",
+  "templates.file": "File: {file}",
+  "templates.initial_message": "Initial message: {message}",
+  "templates.model": "Model: {model}, effort: {effort}",
+  "templates.none": "No agent templates found.",
+  "templates.not_found": "No template with key {key}.",
+  "templates.tools": "Tools: {tools}",
+  "templates.tools_all": "all session tools",
+  "templates.usage": "Usage: danaco-code templates [list | show <key> | check <file>]",
+  "templates.valid": "Template {key} is valid.",
+  "templates.workflows": "Workflows: {workflows}, subagents: {subagents}"
 }

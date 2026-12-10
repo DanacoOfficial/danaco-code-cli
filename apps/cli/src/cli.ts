@@ -52,6 +52,7 @@ import type { SlashHost } from "./terminal/slash.ts";
 import { runLogin, runLogout, runStatus } from "@danaco-code-cli/engine/auth/login-command.ts";
 import { runSetupToken } from "@danaco-code-cli/engine/auth/setup-token-command.ts";
 import { runDoctor } from "@danaco-code-cli/engine/doctor/doctor-command.ts";
+import { runTemplatesCommand } from "@danaco-code-cli/engine/agents/templates-command.ts";
 import { createBuiltinRegistry } from "@danaco-code-cli/engine/commands/index.ts";
 import { runMcpCommand, runMcpCommandAsync, defaultMcpCliDeps } from "@danaco-code-cli/engine/programs/index.ts";
 import { withMcpConfigFlags } from "@danaco-code-cli/engine/programs/mcp-keys.ts";
@@ -138,6 +139,13 @@ async function mcpServe(argv: string[], effectiveEnv: EnvSource, cwd: string): P
     process.off("SIGTERM", onSignal);
     built.value.dispose();
   }
+}
+
+/** Obsługuje polecenie wiersza `templates`; zwraca kod wyjścia albo `undefined`, gdy to nie ono. */
+function templatesMode(argv: string[], env: EnvSource): number | undefined {
+  if (argv[0] !== "templates") return undefined;
+  const effectiveEnv = resolveSettings(env, readSettingsFile, process.cwd(), userConfigDirectory(env));
+  return runTemplatesCommand(argv.slice(1), { env: effectiveEnv, out: (line) => process.stdout.write(line + "\n"), err: (line) => process.stderr.write(line + "\n") });
 }
 
 /** Obsługuje polecenie wiersza `doctor`; zwraca kod wyjścia albo `undefined`, gdy to nie ono. */
@@ -604,6 +612,8 @@ async function main(rawArgv: string[], baseEnv: EnvSource): Promise<number> {
   if (authCommand !== undefined) return authCommand;
   const doctor = await doctorMode(pluginArgv, env);
   if (doctor !== undefined) return doctor;
+  const templates = templatesMode(pluginArgv, env);
+  if (templates !== undefined) return templates;
   const accessKey = await accessKeyMode(pluginArgv, env);
   if (accessKey !== undefined) return accessKey;
   const mcp = await mcpMode(pluginArgv, env);
