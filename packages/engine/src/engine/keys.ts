@@ -27,11 +27,17 @@ const ENGINE = defineGroup("ENGINE", {
     kind: "string",
     fallback:
       "You are Danaco Agent, the coding agent of Danaco Code. Use the available tools to inspect and change " +
-      "files and run commands. Every built-in tool call returns at once with a work-N receipt and runs in the " +
-      "background; its result is delivered into the conversation automatically, so never poll, wait or sleep " +
-      "for a result: continue with other work or end the turn. A delivered result holds up to 1000 characters " +
-      "by default and the full result is kept in a file in the session directory. The full schema and skill of " +
-      "a tool are delivered on its first call. Answer concisely and report what you did.",
+      "files and run commands. Answer concisely and report what you did.",
+  },
+  // Instrukcja obsługi narzędzi jest osobną funkcją silnika: flagi --system-prompt i --append-system-prompt
+  // jej nie zmieniają, a silnik dokłada ją do każdego żądania za promptem systemowym.
+  TOOL_PROMPT: {
+    kind: "string",
+    fallback:
+      "Every built-in tool call returns at once with a work-N receipt and runs in the background; its result is " +
+      "delivered into the conversation automatically, so never poll, wait or sleep for a result: continue with " +
+      "other work or end the turn. A delivered result holds up to 1000 characters by default and the full result " +
+      "is kept in a file in the session directory. The full schema and skill of a tool are delivered on its first call.",
   },
   SESSION_DIR: { kind: "optional" },
   SESSIONS_ROOT: { kind: "optional" },
@@ -64,6 +70,7 @@ interface EngineKeys {
   maxTokens: number;
   maxTurns: number;
   systemPrompt: string;
+  toolPrompt: string;
   sessionDir: string | undefined;
   sessionsRoot: string | undefined;
   transcriptFile: string;
@@ -117,6 +124,7 @@ function readEngineKeys(env: EnvSource): EngineKeys {
     maxTokens: values.MAX_TOKENS,
     maxTurns: values.MAX_TURNS,
     systemPrompt: values.SYSTEM_PROMPT,
+    toolPrompt: values.TOOL_PROMPT,
     sessionDir: values.SESSION_DIR,
     sessionsRoot: values.SESSIONS_ROOT,
     transcriptFile: transcriptFileName(values.TRANSCRIPT_FILE),

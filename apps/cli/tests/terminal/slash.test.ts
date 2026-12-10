@@ -15,6 +15,7 @@ import type { Command, CommandResult } from "@danaco-code-cli/engine/commands/in
 import { runSlash, snapshot } from "../../src/terminal/slash.ts";
 import type { SlashHost } from "../../src/terminal/slash.ts";
 import { contextReport, modelWindowInfo, resolveCoreConfig } from "@danaco-code-cli/engine/core/index.ts";
+import { useLanguage } from "@danaco-code-cli/i18n/catalog.ts";
 
 const REPORT = { ...contextReport({ usedTokens: 50000, model: modelWindowInfo(200000, 64000, "danaco-main", {}), setting: undefined, compactEnabled: true }, resolveCoreConfig({})), model: "danaco-main", compactEnabled: true };
 
@@ -267,6 +268,18 @@ test("/rewind lists the turns, asks before rewinding and fills the input line wi
   expect(await runSlash(session, "/undo 2 code")).toEqual({ kind: "text", text: "files restored" });
   expect(await runSlash(session, "/rewind 9")).toEqual({ kind: "text", text: "Rewind not possible: Tura 9 nie istnieje." });
   expect(rewinds).toEqual([[2, "both"], [2, "code"]]);
+});
+
+test("slash replies follow the process language", async () => {
+  const { host: session } = sessionHost([false]);
+  const { sessions: _sessions, ...bare } = session;
+  useLanguage("pl");
+  try {
+    expect(await runSlash(bare, "/resume s-0")).toEqual({ kind: "text", text: "Polecenia sesji są niedostępne w tej sesji." });
+    expect(await runSlash(session, "/rewind 2")).toEqual({ kind: "text", text: "Anulowano przewinięcie." });
+  } finally {
+    useLanguage("en");
+  }
 });
 
 test("/rename appends the title of the session", async () => {

@@ -14,6 +14,8 @@ import type { CodeApiClient } from "./client.ts";
 import type { CloudSession, SessionEvent } from "./contract.ts";
 import { isRecord } from "./contract.ts";
 import type { ChoiceIo } from "./environments.ts";
+import { isAffirmative } from "@danaco-code-cli/i18n/answers.ts";
+import { activeLanguage, t } from "@danaco-code-cli/i18n/catalog.ts";
 
 /** Interfejs opisuje opcje prowadzenia sesji chmurowej z terminala. */
 interface CloudTerminalOptions {
@@ -134,8 +136,8 @@ async function runCloudTerminal(options: CloudTerminalOptions): Promise<number> 
     if (rendered.text !== "") io.write(rendered.text);
     if (rendered.approval !== undefined) {
       const approval = rendered.approval;
-      const answer = io.ask === undefined ? "n" : await io.ask(`Zezwolić na ${approval.tool}(${approval.summary})? [y/N] `);
-      const allowed = answer.trim().toLowerCase().startsWith("y");
+      const answer = io.ask === undefined ? "n" : await io.ask(t("permission.allow_call", { tool: approval.tool, summary: approval.summary }));
+      const allowed = isAffirmative(activeLanguage(), answer);
       await api
         .sendApproval(session.id, {
           clientId,

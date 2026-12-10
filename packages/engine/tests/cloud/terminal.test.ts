@@ -88,7 +88,7 @@ test("interactive mode asks for approvals, reports presence and leaves the sessi
     presenceMs: 30,
   });
   expect(code).toBe(0);
-  expect(questions.some((question) => question.startsWith("Zezwolić na Bash(ls)?"))).toBe(true);
+  expect(questions.some((question) => question.startsWith("Allow Bash(ls)?"))).toBe(true);
   expect(output.join("")).toContain("wynik: allow");
   const stored = started.gateway.sessions.get(session.id)!;
   expect(stored.presence.size).toBe(0);

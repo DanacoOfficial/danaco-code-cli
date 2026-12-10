@@ -80,6 +80,17 @@ test("the login reports the pending state when the interface address is missing"
   expect(await runLogin(["--inne"], run.deps)).toBe(2);
 });
 
+test("help of login, logout and status prints the usage on standard output with code 0 and contacts nothing", async () => {
+  const run = harness();
+  run.deps.env = {};
+  for (const command of [runLogin, runLogout, runStatus]) {
+    for (const flag of ["--help", "-h"]) expect(await command([flag], run.deps)).toBe(0);
+  }
+  expect(run.err).toEqual([]);
+  expect(run.out[0]?.startsWith("Użycie: danaco-code login")).toBe(true);
+  expect(run.opened).toEqual([]);
+});
+
 test("a denied login ends with a failure and stores nothing", async () => {
   api = startDanacoCodeApi({ finalError: "access_denied" });
   const run = harness();

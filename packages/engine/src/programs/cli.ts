@@ -33,6 +33,7 @@ import { readProgramsMcp } from "./mcp-keys.ts";
 import { createMcpServer, permissionFor, serveLines } from "./serve.ts";
 import type { McpServeOptions, ServeIo } from "./serve.ts";
 import type { NetworkPort } from "./transport-types.ts";
+import { t } from "@danaco-code-cli/i18n/catalog.ts";
 
 /**
  * To zależności poleceń interfejsu wiersza poleceń: źródło środowiska, katalog roboczy, dostęp do plików,
@@ -200,7 +201,7 @@ function commandList(deps: McpCliDeps): McpCommandResult {
     const outcome = byName.get(server.name)?.outcome ?? "load";
     return `${server.name}\t${server.scope}\t${server.spec.kind}\t${outcome}`;
   });
-  if (lines.length === 0) lines.push("No MCP servers are configured.");
+  if (lines.length === 0) lines.push(t("mcp.no_servers"));
   for (const issue of discovery.errors) lines.push(`! ${issue.name} (${issue.scope}): ${issue.message}`);
   return { code: 0, lines, data: { results: report.results, errors: discovery.errors } };
 }
@@ -236,6 +237,9 @@ function fail(message: string): McpCommandResult {
   return { code: 1, lines: [message] };
 }
 
+/** Ten zbiór zawiera argumenty, które wywołują opis użycia polecenia `mcp`. */
+const HELP_ARGUMENTS: ReadonlySet<string> = new Set(["--help", "-h", "help"]);
+
 /**
  * Rozdziela polecenie na obsługę pojedynczego podpolecenia zarządzania serwerami programowymi i zwraca
  * jego wynik; nieznane podpolecenie zwraca wynik błędu.
@@ -246,6 +250,7 @@ function fail(message: string): McpCommandResult {
  */
 function runMcpCommand(argv: string[], deps: McpCliDeps): McpCommandResult {
   const [sub, ...rest] = argv;
+  if (sub === undefined || HELP_ARGUMENTS.has(sub)) return { code: 0, lines: t("mcp.usage").split("\n") };
   const parsed = parseArgs(rest);
   switch (sub) {
     case "add":
@@ -263,7 +268,7 @@ function runMcpCommand(argv: string[], deps: McpCliDeps): McpCommandResult {
     case "serve":
       return commandServe(deps);
     default:
-      return fail(`mcp: unknown subcommand ${JSON.stringify(sub ?? "")}`);
+      return fail(t("mcp.unknown_subcommand", { name: JSON.stringify(sub) }));
   }
 }
 

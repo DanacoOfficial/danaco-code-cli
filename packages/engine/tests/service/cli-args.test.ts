@@ -13,6 +13,7 @@ import { expect, test } from "bun:test";
 import {
   checkStreamOptions,
   parseCliArguments,
+  permissionFlags,
   sessionFlagEnd,
   usesServiceFlags,
 } from "@danaco-code-cli/engine/service/cli-args.ts";
@@ -41,7 +42,36 @@ test("the prompt is taken after the print flag and from the remaining arguments"
 test("only stream-related flags route the call to the service loop", () => {
   expect(usesServiceFlags(parseCliArguments(["-p", "hi"]))).toBe(false);
   expect(usesServiceFlags(parseCliArguments(["-p", "hi", "--output-format", "json"]))).toBe(true);
-  expect(usesServiceFlags(parseCliArguments(["--verbose"]))).toBe(true);
+  expect(usesServiceFlags(parseCliArguments(["-p", "hi", "--verbose"]))).toBe(true);
+});
+
+test("permission mode, turn limit and verbose output without print mode keep the interactive terminal session", () => {
+  expect(usesServiceFlags(parseCliArguments(["--verbose"]))).toBe(false);
+  expect(usesServiceFlags(parseCliArguments(["--permission-mode", "plan"]))).toBe(false);
+  expect(usesServiceFlags(parseCliArguments(["--max-turns", "3"]))).toBe(false);
+  expect(usesServiceFlags(parseCliArguments(["-p", "hi", "--permission-mode", "plan"]))).toBe(true);
+  expect(usesServiceFlags(parseCliArguments(["-p", "hi", "--max-turns", "3"]))).toBe(true);
+});
+
+test("flags never become part of the prompt and unknown flags are listed separately", () => {
+  const options = parseCliArguments(["--add-dir", "/tmp", "--allowedTools", "Read", "--bogus", "-x", "-p", "hello"]);
+  expect(options.prompt).toBe("hello");
+  expect(options.addDirs).toEqual(["/tmp"]);
+  expect(options.allowedTools).toEqual(["Read"]);
+  expect(options.unknown).toEqual(["--bogus", "-x"]);
+  expect(parseCliArguments(["--bogus=1", "-p", "x"]).unknown).toEqual(["--bogus"]);
+  expect(parseCliArguments(["-", "-p", "x"]).unknown).toEqual([]);
+});
+
+test("help, system prompt and the permission bypass flag are read", () => {
+  expect(parseCliArguments(["--help"]).help).toBe(true);
+  expect(parseCliArguments(["-h"]).help).toBe(true);
+  expect(parseCliArguments(["--system-prompt", "Odpowiadaj krótko."]).systemPrompt).toBe("Odpowiadaj krótko.");
+  const bypass = parseCliArguments(["--dangerously-skip-permissions"]);
+  expect(bypass.dangerouslySkipPermissions).toBe(true);
+  expect(bypass.unknown).toEqual([]);
+  expect(permissionFlags(bypass).cli).toEqual({ mode: "bypassPermissions" });
+  expect(permissionFlags(parseCliArguments(["--dangerously-skip-permissions", "--permission-mode", "plan"])).cli).toEqual({ mode: "plan" });
 });
 
 test("stream input requires stream output", () => {

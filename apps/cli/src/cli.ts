@@ -27,7 +27,7 @@ import { createEngineHooks, permissionHookPort } from "@danaco-code-cli/engine/h
 import type { ViewModel } from "@danaco-code-cli/engine/view/index.ts";
 import { homedir, userInfo } from "node:os";
 import { readEngineKeys } from "@danaco-code-cli/engine/engine/keys.ts";
-import { checkStreamOptions, parseCliArguments, permissionFlags, sessionFlagEnd, usesServiceFlags } from "@danaco-code-cli/engine/service/cli-args.ts";
+import { checkStreamOptions, parseCliArguments, permissionFlags, usesServiceFlags } from "@danaco-code-cli/engine/service/cli-args.ts";
 import type { CliOptions } from "@danaco-code-cli/engine/service/cli-args.ts";
 import { refuseServiceLaunch, startPrintMode } from "@danaco-code-cli/engine/service/start.ts";
 import { NOTHING_TO_RESUME, sessionLaunchFrom } from "@danaco-code-cli/engine/session/launch.ts";
@@ -36,7 +36,9 @@ import type { SessionLaunch } from "@danaco-code-cli/engine/session/types.ts";
 import { sessionPlace } from "@danaco-code-cli/engine/session/locate.ts";
 import { bootSession } from "./terminal/boot.ts";
 import { runSlash } from "./terminal/slash.ts";
-import type { SlashOutcome } from "./terminal/slash.ts";
+import type { SessionLedger, SlashOutcome } from "./terminal/slash.ts";
+import { loadCostMeter } from "@danaco-code-cli/engine/service/pricing.ts";
+import type { Message } from "@danaco-code-cli/sdk/types.ts";
 import { randomUUID } from "node:crypto";
 import { fileURLToPath } from "node:url";
 import { permissionEntry } from "@danaco-code-cli/engine/session/resume.ts";
@@ -58,6 +60,9 @@ import { extractCloudArgs } from "@danaco-code-cli/engine/cloud/args.ts";
 import { processLaunchIo } from "@danaco-code-cli/engine/cloud/io.ts";
 import { cloudEntryMode } from "@danaco-code-cli/engine/cloud/launch.ts";
 import { disableRemoteControl, extractRemoteControlFlags, startRemoteControlFromFlags } from "@danaco-code-cli/engine/cloud/remote-control.ts";
+import { isAffirmative } from "@danaco-code-cli/i18n/answers.ts";
+import { activeLanguage, t, useLanguage } from "@danaco-code-cli/i18n/catalog.ts";
+import { resolveLanguage } from "@danaco-code-cli/i18n/language.ts";
 
 const VERSION = "1.1.0";
 const PRODUCT = "Danaco Code";
@@ -67,38 +72,13 @@ function userConfigDirectory(env: EnvSource): string {
   return resolvePlatformPaths({ env }).configHome;
 }
 
-/** Opis użycia wypisywany przez `--help`; nie wymaga uwierzytelnienia ani dostępu do katalogu repozytorium. */
-const USAGE = [
-  `${PRODUCT} ${VERSION}`,
-  "",
-  "Użycie:",
-  "  danaco-code [opcje] [wiadomość]      sesja interaktywna albo tryb wydruku",
-  "  danaco-code mcp <podkomenda>         zarządzanie serwerami MCP",
-  "  danaco-code login [--no-browser]     logowanie użytkownika Danaco (logowanie urządzenia w przeglądarce)",
-  "  danaco-code logout                   wylogowanie i usunięcie zapisanych poświadczeń",
-  "  danaco-code status                   użytkownik, plan i źródło poświadczenia",
-  "  danaco-code setup-token [--list] [--revoke <id>]  długotrwały token do pracy bez człowieka",
-  "  danaco-code access-key <podkomenda>  klucz dostępu konta Danaco (set, status, clear), bez pytań",
-  "  danaco-code remote-control [nazwa]   tryb pracy w tle: sterowanie tym urządzeniem z telefonu",
-  "  danaco-code runner [opcje]           program wykonawczy na maszynie Danaco (uruchamia go Danaco, nie użytkownik)",
-  "",
-  "Opcje:",
-  "  -h, --help                           wypisuje ten opis i kończy działanie",
-  "  -v, --version                        wypisuje wersję i kończy działanie",
-  "  -p, --print [wiadomość]              tryb wydruku bez sesji interaktywnej",
-  "  --model <model>                      wybór modelu",
-  "  --ssh [host]                         cała sesja na hoście użytkownika przez SSH; bez wartości wybór z ~/.ssh/config",
-  "  --ssh-dir <katalog>                  katalog roboczy sesji na hoście SSH",
-  "  --plugin-dir <ścieżka>               dodatkowy katalog wtyczek (powtarzalna)",
-  "  --output-format <format>             format wyjścia trybu wydruku",
-  "  --input-format <format>              format wejścia trybu wydruku",
-  "  --cloud [opis|identyfikator sesji]   sesja w chmurze Danaco (Danaco Environments): nowa z opisem albo istniejąca",
-  "  --environment <identyfikator>        środowisko Danaco Environments nowej sesji w chmurze",
-  "  --teleport [identyfikator sesji]     przenosi sesję z chmury Danaco na to urządzenie",
-  "  --remote-control [nazwa]             sesja interaktywna ze sterowaniem zdalnym z telefonu (alias --rc)",
-  "  --remote-control-session-name-prefix <przedrostek>  przedrostek nazwy urządzenia (domyślnie nazwa komputera)",
-  "",
-].join("\n");
+/**
+ * Opis użycia wypisywany przez `--help`; nie wymaga uwierzytelnienia ani dostępu do katalogu repozytorium. Język
+ * komunikatów ustala środowisko scalone z ustawieniami, więc opis powstaje dopiero przy wypisaniu.
+ */
+function usage(): string {
+  return t("cli.usage", { product: PRODUCT, version: VERSION });
+}
 
 /** Scala istniejącą listę katalogów pluginów z katalogami podanymi flagą `--plugin-dir`. */
 function mergeDirs(existing: string | undefined, dirs: readonly string[]): string {
@@ -199,36 +179,49 @@ async function authMode(argv: string[], env: EnvSource): Promise<number | undefi
   return runSetupToken(rest, deps);
 }
 
-/** Interfejs opisuje odczytane argumenty: tryb, treść wiadomości dla trybu wydruku i model z wiersza poleceń. */
+/** Interfejs opisuje odczytane argumenty: tryb, treść wiadomości dla trybu wydruku, model, nieznane flagi i pełny zestaw flag. */
 interface CliArguments {
   version: boolean;
   help: boolean;
   print: string | undefined;
   model: string | undefined;
+  unknown: string[];
+  options: CliOptions;
 }
 
 /**
- * Odczytuje argumenty trybu terminala; argumenty niebędące flagami składają treść wiadomości trybu wydruku,
- * a flagi sesji odczytuje parser wspólny z trybem usługi.
+ * Odczytuje argumenty trybu terminala parserem wspólnym z trybem usługi: flagi nie trafiają do treści wiadomości,
+ * argumenty niebędące flagami składają treść wiadomości trybu wydruku, a flagi nieznane trafiają do osobnego wykazu.
  */
 function parseArguments(argv: string[]): CliArguments {
-  const result: CliArguments = { version: false, help: false, print: undefined, model: undefined };
-  const rest: string[] = [];
-  for (let index = 0; index < argv.length; index++) {
-    const value = argv[index] ?? "";
-    const next = argv[index + 1];
-    const sessionEnd = sessionFlagEnd(argv, index);
-    if (sessionEnd !== undefined) index = sessionEnd;
-    else if (value === "--version" || value === "-v") result.version = true;
-    else if (value === "--help" || value === "-h") result.help = true;
-    else if (value === "--model") result.model = argv[++index];
-    else if (value === "-p" || value === "--print") {
-      result.print = "";
-      if (next !== undefined && !next.startsWith("-")) rest.push(argv[++index] ?? "");
-    } else rest.push(value);
-  }
-  if (rest.length > 0) result.print = rest.join(" ");
-  return result;
+  const options = parseCliArguments(argv);
+  return {
+    version: options.version,
+    help: options.help,
+    print: options.print ? (options.prompt ?? "") : undefined,
+    model: options.model,
+    unknown: options.unknown,
+    options,
+  };
+}
+
+/** Komunikat odmowy dla flag, których Code CLI nie zna. */
+function unknownOptionsMessage(unknown: readonly string[]): string {
+  return t("cli.unknown_options", { count: unknown.length, options: unknown.join(", ") }) + "\n";
+}
+
+/**
+ * Przenosi flagi sesji terminala do zmiennych grupy ENGINE czytanych przy starcie sesji: limit tur, prompt systemowy
+ * podany flagą `--system-prompt` oraz tekst z `--append-system-prompt` dołączany po prompcie systemowym.
+ */
+function withSessionFlags(env: EnvSource, options: CliOptions): EnvSource {
+  const base = options.systemPrompt ?? readEngineKeys(env).systemPrompt;
+  const prompt = options.appendSystemPrompt !== undefined && options.appendSystemPrompt !== "" ? `${base}\n\n${options.appendSystemPrompt}` : options.systemPrompt;
+  return {
+    ...env,
+    ...(options.maxTurns !== undefined ? { DANACO_CODE_CLI_ENGINE_MAX_TURNS: options.maxTurns } : {}),
+    ...(prompt !== undefined ? { DANACO_CODE_CLI_ENGINE_SYSTEM_PROMPT: prompt } : {}),
+  };
 }
 
 /** Kolory terminala; puste napisy, gdy wyjście nie jest terminalem. */
@@ -251,23 +244,24 @@ function describeOutcome(outcome: ToolOutcome): string {
 }
 
 /** Funkcja buduje zdarzenia pętli wypisywane w terminalu: tekst modelu i wywołania narzędzi. */
-function terminalEvents(write: (text: string) => void, tty: boolean): LoopEvents {
+function terminalEvents(write: (text: string) => void, tty: boolean, onMessage?: (message: Message) => void): LoopEvents {
   const color = palette(tty);
   return {
     text: (delta) => write(delta),
+    message: (message) => onMessage?.(message),
     toolStart: (call: ToolCall) => write(`\n${color.dim}● ${call.name}(${describeInput(call.input)})${color.reset}\n`),
     toolEnd: (_call: ToolCall, outcome: ToolOutcome) =>
       write(`${outcome.isError ? color.red : color.dim}  ⎿ ${describeOutcome(outcome)}${color.reset}\n`),
-    compacted: (outcome) => write(`\n${color.dim}[context compacted (${outcome.trigger}): ${outcome.preTokens} → ${outcome.postTokens} tokens]${color.reset}\n`),
-    stopped: (reason: string) => process.stderr.write(`\n${color.dim}[output stopped: ${reason}]${color.reset}\n`),
+    compacted: (outcome) => write(`\n${color.dim}${t("cli.compacted", { trigger: outcome.trigger, before: String(outcome.preTokens), after: String(outcome.postTokens) })}${color.reset}\n`),
+    stopped: (reason: string) => process.stderr.write(`\n${color.dim}${t("cli.output_stopped", { reason })}${color.reset}\n`),
   };
 }
 
 /** Funkcja buduje podsumowanie przebiegu wypisywane po odpowiedzi: powód zakończenia, tury i tokeny. */
 function summary(result: LoopResult): string {
   const usage = result.last?.usage;
-  const tokens = usage ? `, tokens in ${usage.input_tokens} out ${usage.output_tokens}, cache read ${usage.cache_read_input_tokens ?? 0}` : "";
-  return `[${result.end}, ${result.turns} turn(s)${tokens}]`;
+  const tokens = usage ? t("cli.run_tokens", { input: String(usage.input_tokens), output: String(usage.output_tokens), cache: String(usage.cache_read_input_tokens ?? 0) }) : "";
+  return t("cli.run_summary", { end: result.end, turns: String(result.turns), tokens });
 }
 
 /**
@@ -291,15 +285,20 @@ interface PermissionLog {
   toolUseId(): string;
 }
 
+/** Odpowiedź twierdząca na pytanie tak/nie w terminalu według języka komunikatów; „y” obowiązuje w każdym języku. */
+function isYes(answer: string): boolean {
+  return isAffirmative(activeLanguage(), answer);
+}
+
 /** Pytanie i odpowiedź trafiają do transkryptu: pytanie bez odpowiedzi wycofuje wznowienie sesji. */
 async function askOperator(request: PermissionRequest, reason: string | undefined, ask: (question: string) => Promise<string>, log: PermissionLog | undefined): Promise<boolean> {
   const pending = { requestId: randomUUID(), toolUseId: log?.toolUseId() ?? "", tool: request.tool };
   log?.record(permissionEntry(pending, "asked"));
-  const target = request.target ? ` on ${request.target}` : "";
-  const why = reason ? ` (${reason})` : "";
-  const answer = await ask(`Allow ${request.tool}${target}${why}? [y/N] `);
+  const target = request.target ? t("permission.target", { target: request.target }) : "";
+  const why = reason ? t("permission.reason", { reason }) : "";
+  const answer = await ask(t("permission.allow_tool", { tool: request.tool, target, reason: why }));
   log?.record(permissionEntry(pending, "answered"));
-  return answer.trim().toLowerCase().startsWith("y");
+  return isYes(answer);
 }
 
 /**
@@ -339,6 +338,9 @@ async function printMode(engine: Engine, text: string, tty: boolean): Promise<nu
   return result.end === "completed" ? 0 : 1;
 }
 
+/** Funkcja wycenia odpowiedź modelu w dolarach na podstawie modelu i zużycia tokenów. */
+type CostFn = (model: string, usage: Message["usage"]) => number;
+
 /** Otwiera sesję w miejsce bieżącej i zwraca jej obiekt. */
 type SessionOpener = (launch: SessionLaunch) => Promise<Engine>;
 
@@ -355,7 +357,7 @@ function attachSession(engine: Engine, runtime: PermissionRuntime, pinned: boole
 
 function sessionLine(engine: Engine): void {
   const color = palette(true);
-  process.stdout.write(`${color.dim}Session ${engine.session.id}; resume it later with --resume ${engine.session.id}.${color.reset}\n`);
+  process.stdout.write(`${color.dim}${t("cli.session_line", { id: engine.session.id })}${color.reset}\n`);
 }
 
 /**
@@ -363,14 +365,18 @@ function sessionLine(engine: Engine): void {
  * tura wznowionej sesji biegnie po banerze tylko na żądanie (`--reply-on-resume`,
  * `DANACO_CODE_CLI_ENGINE_RESUME_INTERRUPTED_TURN`); `/resume`, `/branch` i `/clear` wymieniają sesję.
  */
-async function interactiveMode(start: Engine, reader: Interface, host: SlashHost, login: () => Promise<string>, open: SessionOpener): Promise<number> {
+async function interactiveMode(start: Engine, reader: Interface, host: SlashHost, login: () => Promise<string>, open: SessionOpener, cost: CostFn): Promise<number> {
   const color = palette(true);
   let engine = start;
-  process.stdout.write(`${PRODUCT} ${VERSION} · ${engine.model} · ${engine.toolNames.length} tools\n`);
+  const ledger: SessionLedger = host.ledger ?? { costUsd: 0, turns: 0 };
+  host.ledger = ledger;
+  process.stdout.write(t("cli.banner", { product: PRODUCT, version: VERSION, model: engine.model, tools: String(engine.toolNames.length) }) + "\n");
   sessionLine(engine);
   if (engine.restored !== undefined) process.stdout.write(`${color.dim}${resumedText(engine.session.id, engine.restored.title)}${color.reset}\n`);
-  process.stdout.write(`${color.dim}Type a message, /login to sign in to Danaco, /exit to quit.${color.reset}\n`);
-  const events = terminalEvents((chunk) => process.stdout.write(chunk), true);
+  process.stdout.write(`${color.dim}${t("cli.banner_hint")}${color.reset}\n`);
+  const events = terminalEvents((chunk) => process.stdout.write(chunk), true, (message) => {
+    ledger.costUsd += cost(message.model, message.usage);
+  });
   /** Jedna tura z przerwaniem klawiszem; zwraca `false`, gdy tura nie powstała albo skończyła się błędem. */
   const turn = async (run: (signal: AbortSignal) => Promise<LoopResult | undefined>): Promise<boolean> => {
     const controller = new AbortController();
@@ -378,6 +384,7 @@ async function interactiveMode(start: Engine, reader: Interface, host: SlashHost
     reader.once("SIGINT", onInterrupt);
     try {
       const result = await run(controller.signal);
+      if (result !== undefined) ledger.turns += result.turns;
       if (result !== undefined) process.stdout.write(`\n${color.dim}${summary(result)}${color.reset}\n`);
       // Wskaźnik pierwowzoru do autokompakcji pojawia się od poziomu ostrzeżenia.
       const indicator = engine.context().indicator;
@@ -423,7 +430,7 @@ async function interactiveMode(start: Engine, reader: Interface, host: SlashHost
     if (line.kind === "clear") await switchTo(engine.clearLaunch(), line.text);
     if (line.kind === "prefill") typed = line.prefill;
     if (line.kind === "compact") {
-      process.stdout.write(`${color.dim}Compacting the conversation…${color.reset}\n`);
+      process.stdout.write(`${color.dim}${t("cli.compacting")}${color.reset}\n`);
       await turn(compactRun(engine, line.instructions, events));
     }
     if (line.kind === "message") await turn((signal) => engine.send(line.text, events, signal, { follow: false }));
@@ -475,7 +482,7 @@ async function serviceMode(
   applicationServers: string[] | null = null,
 ): Promise<number | undefined> {
   const options = parseCliArguments(argv);
-  if (options.version || !usesServiceFlags(options)) return undefined;
+  if (options.version || options.help || !usesServiceFlags(options)) return undefined;
   const checked = checkStreamOptions(options);
   if (!checked.ok) {
     process.stderr.write(`${checked.error}\n`);
@@ -537,15 +544,15 @@ function planLaunch(options: CliOptions, env: EnvSource, cwd: string, terminal: 
 
 /** Wykaz sesji katalogu roboczego z pytaniem o numer; brak wyboru kończy program kodem 0. */
 async function pickSession(plan: Extract<LaunchPlan, { kind: "pick" }>, ask: (question: string) => Promise<string>): Promise<SessionLaunch | number> {
-  process.stdout.write("Sessions of this directory:\n");
+  process.stdout.write(t("session.pick_title") + "\n");
   plan.sessions.forEach((session, index) => {
     const when = new Date(session.lastActivity || session.modified).toISOString();
     process.stdout.write(`${String(index + 1).padStart(3)}. ${session.sessionId}  ${when}  ${session.title ?? ""}\n`);
   });
-  const answer = (await ask(`Resume which session? [1-${plan.sessions.length}]\n> `)).trim();
+  const answer = (await ask(t("session.pick_question", { last: String(plan.sessions.length) }) + "\n> ")).trim();
   const chosen = /^\d+$/.test(answer) ? plan.sessions[Number(answer) - 1] : undefined;
   if (chosen !== undefined) return plan.open(chosen.sessionId);
-  process.stdout.write("No session selected.\n");
+  process.stdout.write(t("session.pick_none") + "\n");
   return 0;
 }
 
@@ -581,6 +588,7 @@ async function sshMode(argv: string[], env: EnvSource): Promise<number | undefin
 async function main(rawArgv: string[], baseEnv: EnvSource): Promise<number> {
   const { argv: pluginArgv, pluginDirs } = extractPluginDirs(rawArgv);
   const env = withPluginDirs(baseEnv, pluginDirs);
+  useLanguage(resolveLanguage(resolveSettings(env, readSettingsFile, process.cwd(), userConfigDirectory(env))));
   if (!pluginArgv.some((value) => ["--version", "-v", "--help", "-h"].includes(value))) ensureProductDirectories({ env });
   const authCommand = await authMode(pluginArgv, env);
   if (authCommand !== undefined) return authCommand;
@@ -603,11 +611,20 @@ async function main(rawArgv: string[], baseEnv: EnvSource): Promise<number> {
     return 0;
   }
   if (args.help) {
-    process.stdout.write(USAGE);
+    process.stdout.write(usage());
     return 0;
   }
+  if (args.unknown.length > 0) {
+    process.stderr.write(unknownOptionsMessage(args.unknown));
+    return 2;
+  }
+  const maxTurns = args.options.maxTurns;
+  if (maxTurns !== undefined && !/^[1-9]\d*$/.test(maxTurns)) {
+    process.stderr.write(t("cli.max_turns_invalid", { value: maxTurns }) + "\n");
+    return 2;
+  }
   const cwd = process.cwd();
-  const effectiveEnv = withLegacyEnv(resolveSettings(env, readSettingsFile, cwd, userConfigDirectory(env)));
+  const effectiveEnv = withSessionFlags(withLegacyEnv(resolveSettings(env, readSettingsFile, cwd, userConfigDirectory(env))), args.options);
   const interactive = args.print === undefined && process.stdin.isTTY === true;
   const reader = interactive ? createInterface({ input: process.stdin, output: process.stdout }) : undefined;
   const ask = reader ? (question: string) => reader.question(question) : undefined;
@@ -622,7 +639,7 @@ async function main(rawArgv: string[], baseEnv: EnvSource): Promise<number> {
       cwd,
       home: homedir(),
       trustedEnv: withLegacyEnv(resolveOperatorSettings(env, readSettingsFile, userConfigDirectory(env))),
-      ...permissionFlags(parseCliArguments(argv)),
+      ...permissionFlags(args.options),
       promptAvailable: ask !== undefined,
       hook: permissionHookPort(hooks, effectiveEnv),
       classifierPort: classifier.port,
@@ -635,10 +652,10 @@ async function main(rawArgv: string[], baseEnv: EnvSource): Promise<number> {
       ? {}
       : {
           ask: terminalAsk(ask),
-          plan: planController(runtime, (text) => ask(text).then((answer) => answer.trim().toLowerCase().startsWith("y")), (mode) => booted?.engine.record({ type: "permission-mode", permissionMode: mode })),
+          plan: planController(runtime, (text) => ask(text).then(isYes), (mode) => booted?.engine.record({ type: "permission-mode", permissionMode: mode })),
         };
     const options = { env: effectiveEnv, cwd, permission, hooks, emit: hookNotices(process.stderr.isTTY === true), onClassifierPort: classifier.bind, ...interaction };
-    const pinned = parseCliArguments(argv).permissionMode !== undefined;
+    const pinned = args.options.permissionMode !== undefined || args.options.dangerouslySkipPermissions;
     booted = await bootSession({
       ...options,
       ...(args.model === undefined ? {} : { model: args.model }),
@@ -650,7 +667,7 @@ async function main(rawArgv: string[], baseEnv: EnvSource): Promise<number> {
     attachSession(engine, runtime, pinned, calls);
     if (reader) {
       const terminalOperator = (session: Engine["session"]) => operatorHost({ env: effectiveEnv, cwd, session, permission, emit: options.emit }, "terminal");
-      const confirm = (question: string): Promise<boolean> => reader.question(`${question.trimEnd()}\n> `).then((answer) => answer.trim().toLowerCase().startsWith("y"));
+      const confirm = (question: string): Promise<boolean> => reader.question(`${question.trimEnd()}\n> `).then(isYes);
       const sessions = createSessionSwitcher(effectiveEnv, cwd);
       const slashHost: SlashHost = { engine, registry: createBuiltinRegistry(), version: VERSION, cwd, permissions: runtime, operator: terminalOperator(engine.session), confirm, sessions };
       const open: SessionOpener = async (next) => {
@@ -672,11 +689,12 @@ async function main(rawArgv: string[], baseEnv: EnvSource): Promise<number> {
         const code = await runLogin([], { env: effectiveEnv, out: (line) => process.stdout.write(line + "\n"), err: (line) => errors.push(line) });
         return code === 0 ? "" : errors.join("\n");
       };
-      return await interactiveMode(engine, reader, slashHost, login, open);
+      const meter = await loadCostMeter(effectiveEnv);
+      return await interactiveMode(engine, reader, slashHost, login, open, meter.cost);
     }
     const text = args.print || (await readPipedInput());
     if (text.trim() === "") {
-      process.stderr.write("No message given: pass it with -p, as arguments or on standard input.\n");
+      process.stderr.write(t("cli.no_message") + "\n");
       return 2;
     }
     return await printMode(engine, text, process.stdout.isTTY === true);

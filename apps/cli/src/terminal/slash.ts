@@ -21,6 +21,7 @@ import { branchSwitch, forkSwitch, resumeSwitch } from "@danaco-code-cli/engine/
 import type { SessionSwitcher, SwitchOutcome } from "@danaco-code-cli/engine/session/switch.ts";
 import { sessionWorkPanel, workPanelAction } from "@danaco-code-cli/engine/tools/native-adapter/work-panel.ts";
 import { memoryActionOf } from "@danaco-code-cli/engine/memory/auto-memory.ts";
+import { t } from "@danaco-code-cli/i18n/catalog.ts";
 
 /** Interfejs opisuje rejestr poleceń ukośnikowych, który udostępnia wykaz poleceń oraz rozpoznanie polecenia z wiersza wejścia. */
 interface SlashRegistry {
@@ -75,11 +76,21 @@ interface SlashHost {
   sessions?: SessionSwitcher;
   /** Pytanie tak/nie w terminalu; bez niego polecenia wymagające potwierdzenia wykonują się od razu. */
   confirm?(question: string): Promise<boolean>;
+  /** Licznik sesji terminala: koszt odpowiedzi modelu w dolarach i liczba tur modelu od startu sesji. */
+  ledger?: SessionLedger;
+}
+
+/** Ten opis zawiera licznik sesji terminala aktualizowany po każdej odpowiedzi modelu i każdej zakończonej wiadomości. */
+interface SessionLedger {
+  costUsd: number;
+  turns: number;
 }
 
 type SessionEffect = Extract<CommandEffect, { kind: "resume" | "fork" | "branch" | "rewind" | "rename" }>;
 
-const NO_SESSIONS = "Session commands are not available in this session.";
+function noSessions(): string {
+  return t("slash.no_sessions");
+}
 
 /**
  * Buduje migawkę stanu sesji przekazywaną poleceniu ukośnikowemu jako kontekst wykonania.
@@ -111,8 +122,8 @@ function snapshot(host: SlashHost): CommandContext {
     mcpServersConfigured,
     skillsManaged: host.engine.skills.map((name) => ({ name })),
     models: [],
-    costUsd: 0,
-    turns: 0,
+    costUsd: host.ledger?.costUsd ?? 0,
+    turns: host.ledger?.turns ?? 0,
     contextTokens: report.usedTokens,
     contextLimit: report.contextWindow,
     context: contextSnapshot(report),
@@ -131,13 +142,13 @@ function applyPermissionEffect(host: SlashHost, effect: CommandEffect): SlashOut
   };
   if (effect.kind === "setPermissionMode") {
     const changed = permissions.setMode(effect.mode);
-    return { kind: "text", text: changed.ok ? `Permission mode set to ${recorded(changed.value)}.` : `Permission mode not changed: ${changed.error.message}.` };
+    return { kind: "text", text: changed.ok ? t("slash.permission_mode_set", { mode: recorded(changed.value) }) : t("slash.permission_mode_unchanged", { message: changed.error.message }) };
   }
-  if (effect.kind === "toggle" && effect.feature === "plan") return { kind: "text", text: `Permission mode set to ${recorded(permissions.leavePlan())}.` };
+  if (effect.kind === "toggle" && effect.feature === "plan") return { kind: "text", text: t("slash.permission_mode_set", { mode: recorded(permissions.leavePlan()) }) };
   if (effect.kind !== "addDir") return undefined;
   const added = permissions.addDirectory(effect.path);
   if (added.ok) void host.engine.instructions.addDirectory(added.value.path);
-  return { kind: "text", text: added.ok ? `Working directory added: ${added.value.path}.` : `Working directory not added: ${added.error.message}.` };
+  return { kind: "text", text: added.ok ? t("slash.directory_added", { path: added.value.path }) : t("slash.directory_not_added", { message: added.error.message }) };
 }
 
 function switchOutcome(outcome: SwitchOutcome): SlashOutcome {
@@ -148,13 +159,13 @@ function switchOutcome(outcome: SwitchOutcome): SlashOutcome {
 /** Funkcja realizuje przewinięcie w terminalu: podgląd plików, pytanie tak/nie i wypełnienie wiersza treścią odciętej tury. */
 async function rewindOutcome(host: SlashHost, effect: Extract<CommandEffect, { kind: "rewind" }>): Promise<SlashOutcome> {
   const rewind = host.engine.rewind;
-  if (rewind === undefined) return { kind: "text", text: NO_SESSIONS };
+  if (rewind === undefined) return { kind: "text", text: noSessions() };
   if (effect.turn === undefined) return { kind: "text", text: await rewind.list() };
   const mode = effect.mode ?? "both";
   const preview = mode === "conversation" ? undefined : await rewind.preview(effect.turn);
-  if (preview !== undefined && !preview.ok) return { kind: "text", text: "Rewind not possible: " + preview.text };
-  const question = (preview === undefined ? "" : preview.text + "\n") + `Rewind to turn ${effect.turn}? [y/N] `;
-  if (host.confirm !== undefined && !(await host.confirm(question))) return { kind: "text", text: "Rewind cancelled." };
+  if (preview !== undefined && !preview.ok) return { kind: "text", text: t("slash.rewind_impossible", { message: preview.text }) };
+  const question = (preview === undefined ? "" : preview.text + "\n") + t("slash.rewind_question", { turn: String(effect.turn) });
+  if (host.confirm !== undefined && !(await host.confirm(question))) return { kind: "text", text: t("slash.rewind_cancelled") };
   const outcome = await rewind.turn(effect.turn, mode);
   return outcome.prefill === undefined ? { kind: "text", text: outcome.text } : { kind: "prefill", text: outcome.text, prefill: outcome.prefill };
 }
@@ -167,7 +178,7 @@ async function applySessionEffect(host: SlashHost, effect: SessionEffect): Promi
   }
   const sessions = host.sessions;
   const current = host.engine.session.id;
-  if (sessions === undefined) return { kind: "text", text: NO_SESSIONS };
+  if (sessions === undefined) return { kind: "text", text: noSessions() };
   if (effect.kind === "resume") return switchOutcome(resumeSwitch(sessions, current, effect.sessionId));
   if (effect.kind === "fork") return switchOutcome(await forkSwitch(sessions, current, effect.prompt));
   return switchOutcome(await branchSwitch(sessions, current, effect.title));
@@ -193,24 +204,24 @@ async function applyEffect(host: SlashHost, effect: CommandEffect | undefined): 
   if (effect.kind === "clear") return { kind: "clear", text: "" };
   const panel = workPanelAction(effect);
   if (panel !== undefined) return { kind: "text", text: sessionWorkPanel(host.engine.session.dir, panel, Date.now()).text };
-  if (effect.kind === "operatorTool") return { kind: "text", text: host.operator?.command(effect).text ?? "Operator commands are not available in this session." };
+  if (effect.kind === "operatorTool") return { kind: "text", text: host.operator?.command(effect).text ?? t("slash.no_operator") };
   if (effect.kind === "setCwd") {
     void host.engine.instructions.setCwd(effect.path);
-    return { kind: "text", text: `Instruction files follow ${resolve(host.engine.instructions.cwd(), effect.path)}.` };
+    return { kind: "text", text: t("slash.instructions_follow", { path: resolve(host.engine.instructions.cwd(), effect.path) }) };
   }
   if (effect.kind === "setModel") {
     host.engine.setModel(effect.model);
-    return { kind: "text", text: `Model set to ${effect.model}.` };
+    return { kind: "text", text: t("slash.model_set", { model: effect.model }) };
   }
   if (effect.kind === "sendPrompt") return { kind: "prompt", text: effect.prompt };
   if (effect.kind === "reload") {
     if (effect.target === "plugins") return { kind: "text", text: host.engine.reloadPlugins() };
     if (effect.target === "skills") return { kind: "text", text: host.engine.reloadSkills() };
-    return { kind: "text", text: `Unknown reload target: ${effect.target}.` };
+    return { kind: "text", text: t("slash.reload_unknown", { target: effect.target }) };
   }
   // Styl odpowiedzi: zapis wyboru i przebudowa aktywnego stylu po stronie sesji Code CLI.
   if (effect.kind === "setOutputStyle") return { kind: "text", text: host.engine.setOutputStyle(effect.style) };
-  return { kind: "text", text: `The effect "${effect.kind}" is not supported in the terminal session.` };
+  return { kind: "text", text: t("slash.effect_unsupported", { effect: effect.kind }) };
 }
 
 /** Działania `/memory` i `/pause-memory` wykonuje magazyn pamięci sesji. */
@@ -241,7 +252,7 @@ async function runSlash(host: SlashHost, line: string): Promise<SlashOutcome | u
 }
 
 export { runSlash, snapshot };
-export type { SlashHost, SlashOutcome, SlashRegistry };
+export type { SessionLedger, SlashHost, SlashOutcome, SlashRegistry };
 
 // Copyright (c) 2026 Danaco Official | Danaco Holding Group Sp. z o.o. All rights reserved.
 // Use is subject to license terms: see the LICENSE file or https://www.danaco-group.pl

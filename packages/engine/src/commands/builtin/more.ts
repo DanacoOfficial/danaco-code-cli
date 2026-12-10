@@ -266,7 +266,7 @@ const reloadSkills: Command = {
 const reloadPlugins: Command = {
   name: "reload-plugins",
   aliases: [],
-  description: "Przeładowuje pluginów.",
+  description: "Przeładowuje pluginy.",
   argumentHint: "",
   kind: "local",
   run: () => ({ text: "Przeładowywanie wtyczek.", effect: { kind: "reload", target: "plugins" } }),
