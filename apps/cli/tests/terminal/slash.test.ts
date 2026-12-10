@@ -15,6 +15,7 @@ import type { Command, CommandResult } from "@danaco-code-cli/engine/commands/in
 import { runSlash, snapshot } from "../../src/terminal/slash.ts";
 import type { SlashHost } from "../../src/terminal/slash.ts";
 import { contextReport, modelWindowInfo, resolveCoreConfig } from "@danaco-code-cli/engine/core/index.ts";
+import { useLanguage } from "@danaco-code-cli/i18n/catalog.ts";
 
 const REPORT = { ...contextReport({ usedTokens: 50000, model: modelWindowInfo(200000, 64000, "danaco-main", {}), setting: undefined, compactEnabled: true }, resolveCoreConfig({})), model: "danaco-main", compactEnabled: true };
 
@@ -98,7 +99,7 @@ test("the model switch effect updates the session model", async () => {
   const models: string[] = [];
   const outcome = await runSlash(host(models), "/switch");
   expect(models).toEqual(["danaco-fast"]);
-  expect(outcome).toEqual({ kind: "text", text: "Model: danaco-fast." });
+  expect(outcome).toEqual({ kind: "text", text: "Model set to danaco-fast." });
 });
 
 test("a prompt command expands into a message for the model", async () => {
@@ -106,7 +107,7 @@ test("a prompt command expands into a message for the model", async () => {
 });
 
 test("an effect unsupported in the terminal is reported", async () => {
-  expect(await runSlash(host(), "/theme")).toEqual({ kind: "text", text: 'Działanie "setTheme" nie jest obsługiwane w sesji terminala.' });
+  expect(await runSlash(host(), "/theme")).toEqual({ kind: "text", text: 'The effect "setTheme" is not supported in the terminal session.' });
 });
 
 test("/clear asks the terminal to open a new session with the command text", async () => {
@@ -146,17 +147,17 @@ test("permission effects change the mode with an availability check, leave plan 
     command("lost", { text: "", effect: { kind: "addDir", path: "/missing" } }),
   ]);
   const session: SlashHost = { ...base, registry, permissions };
-  expect(await runSlash(session, "/plan")).toEqual({ kind: "text", text: "Tryb uprawnień: plan." });
+  expect(await runSlash(session, "/plan")).toEqual({ kind: "text", text: "Permission mode set to plan." });
   expect(snapshot(session).permissionMode).toBe("plan");
-  expect(await runSlash(session, "/auto")).toEqual({ kind: "text", text: "Tryb uprawnień bez zmian: auto mode needs the safety classifier." });
-  expect(await runSlash(session, "/back")).toEqual({ kind: "text", text: "Tryb uprawnień: acceptEdits." });
-  expect(await runSlash(session, "/add")).toEqual({ kind: "text", text: "Dodano katalog roboczy: /data." });
-  expect(await runSlash(session, "/lost")).toEqual({ kind: "text", text: "Nie dodano katalogu roboczego: directory does not exist." });
+  expect(await runSlash(session, "/auto")).toEqual({ kind: "text", text: "Permission mode not changed: auto mode needs the safety classifier." });
+  expect(await runSlash(session, "/back")).toEqual({ kind: "text", text: "Permission mode set to acceptEdits." });
+  expect(await runSlash(session, "/add")).toEqual({ kind: "text", text: "Working directory added: /data." });
+  expect(await runSlash(session, "/lost")).toEqual({ kind: "text", text: "Working directory not added: directory does not exist." });
   expect((await runSlash(session, "/fast"))?.kind).toBe("text");
   expect(calls).toEqual(["mode:plan", "mode:auto", "leave", "dir:/data", "dir:/missing"]);
   expect(directories).toEqual(["/data"]);
   const bare: SlashHost = { ...base, registry };
-  expect(await runSlash(bare, "/plan")).toEqual({ kind: "text", text: 'Działanie "setPermissionMode" nie jest obsługiwane w sesji terminala.' });
+  expect(await runSlash(bare, "/plan")).toEqual({ kind: "text", text: 'The effect "setPermissionMode" is not supported in the terminal session.' });
   expect(snapshot({ ...bare, permissionMode: "dontAsk" }).permissionMode).toBe("dontAsk");
   expect(snapshot(bare).permissionMode).toBe("default");
 });
@@ -166,7 +167,7 @@ test("the reload effect calls the engine reload for plugins, skills and an unkno
   expect(await runSlash(host(), "/refresh-skills")).toEqual({ kind: "text", text: "Reloaded 3 skill(s)." });
   const unknown = await runSlash(host(), "/refresh-unknown");
   expect(unknown?.kind).toBe("text");
-  if (unknown?.kind === "text") expect(unknown.text).toContain("Nieznany cel przeładowania");
+  if (unknown?.kind === "text") expect(unknown.text).toContain("Unknown reload target");
 });
 
 test("the snapshot lists the commands, tools and every MCP server of the session, connected and failed", () => {
@@ -241,7 +242,7 @@ test("/resume lists the sessions, switches to a named one and reports an unknown
   expect(await runSlash(session, "/continue s-0")).toMatchObject({ kind: "switch", sessionId: "s-0" });
   expect(await runSlash(session, "/resume nowhere")).toEqual({ kind: "text", text: "No conversation found with session ID: nowhere" });
   const { sessions: _sessions, ...bare } = session;
-  expect(await runSlash(bare, "/resume s-0")).toEqual({ kind: "text", text: "Polecenia sesji są niedostępne w tej sesji." });
+  expect(await runSlash(bare, "/resume s-0")).toEqual({ kind: "text", text: "Session commands are not available in this session." });
 });
 
 test("/fork copies the conversation and stays, /branch copies it under a free title and switches", async () => {
@@ -262,11 +263,23 @@ test("/fork copies the conversation and stays, /branch copies it under a free ti
 test("/rewind lists the turns, asks before rewinding and fills the input line with the message of the cut turn", async () => {
   const { host: session, rewinds } = sessionHost([false, true, true]);
   expect(await runSlash(session, "/rewind")).toEqual({ kind: "text", text: "Turns:\n  1. first" });
-  expect(await runSlash(session, "/rewind 2")).toEqual({ kind: "text", text: "Anulowano przewinięcie." });
+  expect(await runSlash(session, "/rewind 2")).toEqual({ kind: "text", text: "Rewind cancelled." });
   expect(await runSlash(session, "/rewind 2")).toEqual({ kind: "prefill", text: "rewound", prefill: "second question" });
   expect(await runSlash(session, "/undo 2 code")).toEqual({ kind: "text", text: "files restored" });
-  expect(await runSlash(session, "/rewind 9")).toEqual({ kind: "text", text: "Przewinięcie niemożliwe: Tura 9 nie istnieje." });
+  expect(await runSlash(session, "/rewind 9")).toEqual({ kind: "text", text: "Rewind not possible: Tura 9 nie istnieje." });
   expect(rewinds).toEqual([[2, "both"], [2, "code"]]);
+});
+
+test("slash replies follow the process language", async () => {
+  const { host: session } = sessionHost([false]);
+  const { sessions: _sessions, ...bare } = session;
+  useLanguage("pl");
+  try {
+    expect(await runSlash(bare, "/resume s-0")).toEqual({ kind: "text", text: "Polecenia sesji są niedostępne w tej sesji." });
+    expect(await runSlash(session, "/rewind 2")).toEqual({ kind: "text", text: "Anulowano przewinięcie." });
+  } finally {
+    useLanguage("en");
+  }
 });
 
 test("/rename appends the title of the session", async () => {

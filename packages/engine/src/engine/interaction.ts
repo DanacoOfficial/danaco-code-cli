@@ -12,6 +12,7 @@
 import type { AskAnswer, AskHandler, AskQuestion, AskReply } from "../tools/interaction/index.ts";
 import type { AllowedPrompt, PlanController, PlanTransition } from "../tools/plan/index.ts";
 import type { PermissionRuntime } from "../permissions/context.ts";
+import { t } from "@danaco-code-cli/i18n/catalog.ts";
 
 /** To funkcja zadająca pytanie w terminalu i zwracająca odpowiedź Operatora. */
 type Prompt = (question: string) => Promise<string>;
@@ -22,7 +23,7 @@ type ClientAnswers = (questions: readonly AskQuestion[]) => Promise<Record<strin
 /** Składa treść pytania wraz z ponumerowanymi wariantami oraz instrukcją udzielenia odpowiedzi. */
 function questionText(question: AskQuestion): string {
   const options = question.options.map((option, index) => "  " + String(index + 1) + ". " + option.label + (option.description === undefined ? "" : " — " + option.description));
-  const how = question.multiSelect ? "Numery rozdzielone przecinkami albo własna odpowiedź" : "Numer albo własna odpowiedź";
+  const how = question.multiSelect ? t("plan.answer_multi") : t("plan.answer_single");
   return [question.header + ": " + question.question, ...options, how + ":", "> "].join("\n");
 }
 
@@ -62,8 +63,8 @@ function clientAsk(answer: ClientAnswers): AskHandler {
 
 /** Składa treść pytania o zatwierdzenie wyjścia z trybu planu wraz z listą dozwolonych poleceń. */
 function approvalText(allowed: readonly AllowedPrompt[]): string {
-  const listed = allowed.length === 0 ? "" : "\nPolecenia, które plan chce wykonywać bez ponownego pytania:\n" + allowed.map((entry) => "  - " + entry.prompt).join("\n");
-  return "Wyjść z trybu planu i wykonać plan?" + listed + "\n[t/N] ";
+  const listed = allowed.length === 0 ? "" : "\n" + t("plan.allowed_commands") + "\n" + allowed.map((entry) => "  - " + entry.prompt).join("\n");
+  return t("plan.exit_question") + listed + "\n" + t("answer.no_hint") + " ";
 }
 
 /**

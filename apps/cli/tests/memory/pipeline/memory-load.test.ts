@@ -181,7 +181,7 @@ test("A4 load: efekty setCwd i addDir przeładowują łańcuch z cwd_changed i d
   });
   const host = slashHost(current);
   await send(current, "pierwsza");
-  expect(await runSlash(host, "/cd sub")).toEqual({ kind: "text", text: `Katalog roboczy zmieniony na sub.\nPliki instrukcji według katalogu ${join(current.cwd, "sub")}.` });
+  expect(await runSlash(host, "/cd sub")).toEqual({ kind: "text", text: `Katalog roboczy zmieniony na sub.\nInstruction files follow ${join(current.cwd, "sub")}.` });
   await send(current, "druga");
   expect(system(current, 0)).not.toContain("Reguła podkatalogu.");
   expect(inOrder(system(current, 1), ["Reguła korzenia.", "Reguła podkatalogu."])).toBe(true);

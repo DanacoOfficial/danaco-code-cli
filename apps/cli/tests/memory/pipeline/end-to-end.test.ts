@@ -187,7 +187,7 @@ async function growContext(current: PipelineSession, host: SlashHost): Promise<v
   expect(hookPayloads(current, "InstructionsLoaded").some((payload) => payload["load_reason"] === "file_changed" && payload["file_path"] === join(current.cwd, "DANACO.md"))).toBe(true);
   expect(await slashText(host, "/context")).toBe(CONTEXT_WARN);
 
-  expect(await slashText(host, "/cd sub")).toBe(`Katalog roboczy zmieniony na sub.\nPliki instrukcji według katalogu ${join(current.cwd, "sub")}.`);
+  expect(await slashText(host, "/cd sub")).toBe(`Katalog roboczy zmieniony na sub.\nInstruction files follow ${join(current.cwd, "sub")}.`);
   await current.engine.send("trzecia", {}, signal(), { follow: false });
   await current.engine.memory.idle();
   const [readPlan, afterPlan] = requestsOf(current, "turn").slice(-2);

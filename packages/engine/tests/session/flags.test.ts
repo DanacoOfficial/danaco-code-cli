@@ -257,7 +257,7 @@ describe("session flags of a running Code CLI", () => {
     expect(screen(chosen.stdout)).toContain("first question");
     expect(messageTexts(sandbox.gateway.bodies[1] ?? {})).toEqual(["user: first question", "assistant: reply 1", "user: next question"]);
     expect(declined.code).toBe(0);
-    expect(screen(declined.stdout)).toContain("Nie wybrano sesji.");
+    expect(screen(declined.stdout)).toContain("No session selected.");
     expect(sessionIds(sandbox)).toEqual([id]);
   }, 60_000);
 
@@ -267,7 +267,7 @@ describe("session flags of a running Code CLI", () => {
     const run = await runTerminal(sandbox, ["--continue"], ["next question", "/exit"]);
 
     expect(run.code).toBe(0);
-    expect(screen(run.stdout)).toContain("Sesja " + id);
+    expect(screen(run.stdout)).toContain("Session " + id);
     expect(sessionIds(sandbox)).toEqual([id]);
     expect(messageTexts(sandbox.gateway.bodies[1] ?? {})).toEqual(["user: first question", "assistant: reply 1", "user: next question"]);
   }, 60_000);

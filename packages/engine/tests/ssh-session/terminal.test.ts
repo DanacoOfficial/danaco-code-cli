@@ -85,7 +85,7 @@ suite("terminal sesji na hoście", () => {
   test("pytanie o zgodę na użycie narzędzia przechodzi do użytkownika, a jego odpowiedź wraca na host", async () => {
     const allowed = scripted(["uzyj-narzedzia", "y", "/exit"]);
     await runTerminalSession(await channel(), allowed.io, { host: "proba", version: VERSION });
-    expect(allowed.asked.some((question) => question.startsWith("Zezwolić na Bash"))).toBe(true);
+    expect(allowed.asked.some((question) => question.startsWith("Allow Bash"))).toBe(true);
     expect(allowed.output()).toContain("decyzja: allow");
     const denied = scripted(["uzyj-narzedzia", "n", "/exit"]);
     await runTerminalSession(await channel(), denied.io, { host: "proba", version: VERSION });

@@ -10,6 +10,8 @@
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import type { HostChannel } from "./channel.ts";
+import { isAffirmative } from "@danaco-code-cli/i18n/answers.ts";
+import { activeLanguage, t } from "@danaco-code-cli/i18n/catalog.ts";
 
 /** Interfejs opisuje wejście i wyjście terminala, które testy podmieniają. */
 interface TerminalIo {
@@ -150,10 +152,10 @@ class TerminalSession {
       this.#channel.send(JSON.stringify({ type: "control_response", response: { subtype: "success", request_id: id, response: result } }));
     };
     if (subtype === "can_use_tool") {
-      const target = typeof body["blocked_path"] === "string" ? ` dla ${body["blocked_path"]}` : "";
-      const why = typeof body["decision_reason"] === "string" && body["decision_reason"] !== "" ? ` (${body["decision_reason"]})` : "";
-      const answer = await this.#io.prompt(`Zezwolić na ${String(body["tool_name"])}${target}${why}? [t/N] `);
-      if (answer !== undefined && /^[ty]/.test(answer.trim().toLowerCase())) respond({ behavior: "allow", updatedInput: body["input"] ?? {} });
+      const target = typeof body["blocked_path"] === "string" ? t("permission.target", { target: body["blocked_path"] }) : "";
+      const why = typeof body["decision_reason"] === "string" && body["decision_reason"] !== "" ? t("permission.reason", { reason: body["decision_reason"] }) : "";
+      const answer = await this.#io.prompt(t("permission.allow_tool", { tool: String(body["tool_name"]), target, reason: why }));
+      if (answer !== undefined && isAffirmative(activeLanguage(), answer)) respond({ behavior: "allow", updatedInput: body["input"] ?? {} });
       else respond({ behavior: "deny", message: "Declined by the operator." });
     } else if (subtype === "elicitation") respond({ action: "cancel" });
     else if (subtype === "hook_callback") respond({});

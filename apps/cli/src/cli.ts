@@ -60,6 +60,9 @@ import { extractCloudArgs } from "@danaco-code-cli/engine/cloud/args.ts";
 import { processLaunchIo } from "@danaco-code-cli/engine/cloud/io.ts";
 import { cloudEntryMode } from "@danaco-code-cli/engine/cloud/launch.ts";
 import { disableRemoteControl, extractRemoteControlFlags, startRemoteControlFromFlags } from "@danaco-code-cli/engine/cloud/remote-control.ts";
+import { isAffirmative } from "@danaco-code-cli/i18n/answers.ts";
+import { activeLanguage, t, useLanguage } from "@danaco-code-cli/i18n/catalog.ts";
+import { resolveLanguage } from "@danaco-code-cli/i18n/language.ts";
 
 const VERSION = "1.1.0";
 const PRODUCT = "Danaco Code";
@@ -69,54 +72,13 @@ function userConfigDirectory(env: EnvSource): string {
   return resolvePlatformPaths({ env }).configHome;
 }
 
-/** Opis użycia wypisywany przez `--help`; nie wymaga uwierzytelnienia ani dostępu do katalogu repozytorium. */
-const USAGE = [
-  `${PRODUCT} ${VERSION}`,
-  "",
-  "Użycie:",
-  "  danaco-code [opcje] [wiadomość]      sesja interaktywna albo tryb wydruku",
-  "  danaco-code mcp <podkomenda>         zarządzanie serwerami MCP",
-  "  danaco-code login [--no-browser]     logowanie użytkownika Danaco (logowanie urządzenia w przeglądarce)",
-  "  danaco-code logout                   wylogowanie i usunięcie zapisanych poświadczeń",
-  "  danaco-code status                   użytkownik, plan i źródło poświadczenia",
-  "  danaco-code setup-token [--list] [--revoke <id>]  długotrwały token do pracy bez człowieka",
-  "  danaco-code access-key <podkomenda>  klucz dostępu konta Danaco (set, status, clear), bez pytań",
-  "  danaco-code remote-control [nazwa]   tryb pracy w tle: sterowanie tym urządzeniem z telefonu",
-  "  danaco-code runner [opcje]           program wykonawczy na maszynie Danaco (uruchamia go Danaco, nie użytkownik)",
-  "",
-  "Opcje:",
-  "  -h, --help                           wypisuje ten opis i kończy działanie",
-  "  -v, --version                        wypisuje wersję i kończy działanie",
-  "  -p, --print [wiadomość]              tryb wydruku bez sesji interaktywnej",
-  "  --model <model>                      wybór modelu",
-  "  -c, --continue                       wznawia ostatnią sesję katalogu roboczego",
-  "  -r, --resume [identyfikator]         wznawia wskazaną sesję; bez wartości wybór z wykazu",
-  "  --fork-session                       przy wznowieniu tworzy nową sesję z historią wznawianej",
-  "  --session-id <identyfikator>         identyfikator nowej sesji",
-  "  --no-session-persistence             sesja bez zapisu na dysku",
-  "  --permission-mode <tryb>             tryb uprawnień: default, plan, acceptEdits, dontAsk, auto, bypassPermissions",
-  "  --dangerously-skip-permissions       tryb bypassPermissions: narzędzia bez pytań o zgodę",
-  "  --allowed-tools <reguły>             reguły zezwoleń narzędzi (powtarzalna, także --allowedTools)",
-  "  --disallowed-tools <reguły>          reguły zakazów narzędzi (powtarzalna, także --disallowedTools)",
-  "  --add-dir <katalog>                  dodatkowy katalog roboczy (powtarzalna)",
-  "  --settings <plik|JSON>               dodatkowe ustawienia sesji",
-  "  --system-prompt <tekst>              zastępuje prompt systemowy sesji",
-  "  --append-system-prompt <tekst>       dołącza tekst po prompcie systemowym sesji",
-  "  --max-turns <liczba>                 limit tur modelu w jednej wiadomości",
-  "  --verbose                            szczegółowe wyjście trybu wydruku",
-  "  --include-partial-messages           fragmenty odpowiedzi w wyjściu stream-json",
-  "  --ssh [host]                         cała sesja na hoście użytkownika przez SSH; bez wartości wybór z ~/.ssh/config",
-  "  --ssh-dir <katalog>                  katalog roboczy sesji na hoście SSH",
-  "  --plugin-dir <ścieżka>               dodatkowy katalog wtyczek (powtarzalna)",
-  "  --output-format <format>             format wyjścia trybu wydruku",
-  "  --input-format <format>              format wejścia trybu wydruku",
-  "  --cloud [opis|identyfikator sesji]   sesja w chmurze Danaco (Danaco Environments): nowa z opisem albo istniejąca",
-  "  --environment <identyfikator>        środowisko Danaco Environments nowej sesji w chmurze",
-  "  --teleport [identyfikator sesji]     przenosi sesję z chmury Danaco na to urządzenie",
-  "  --remote-control [nazwa]             sesja interaktywna ze sterowaniem zdalnym z telefonu (alias --rc)",
-  "  --remote-control-session-name-prefix <przedrostek>  przedrostek nazwy urządzenia (domyślnie nazwa komputera)",
-  "",
-].join("\n");
+/**
+ * Opis użycia wypisywany przez `--help`; nie wymaga uwierzytelnienia ani dostępu do katalogu repozytorium. Język
+ * komunikatów ustala środowisko scalone z ustawieniami, więc opis powstaje dopiero przy wypisaniu.
+ */
+function usage(): string {
+  return t("cli.usage", { product: PRODUCT, version: VERSION });
+}
 
 /** Scala istniejącą listę katalogów pluginów z katalogami podanymi flagą `--plugin-dir`. */
 function mergeDirs(existing: string | undefined, dirs: readonly string[]): string {
@@ -245,8 +207,7 @@ function parseArguments(argv: string[]): CliArguments {
 
 /** Komunikat odmowy dla flag, których Code CLI nie zna. */
 function unknownOptionsMessage(unknown: readonly string[]): string {
-  const label = unknown.length === 1 ? "Nieznana opcja" : "Nieznane opcje";
-  return `${label}: ${unknown.join(", ")}. Wykaz opcji: danaco-code --help.\n`;
+  return t("cli.unknown_options", { count: unknown.length, options: unknown.join(", ") }) + "\n";
 }
 
 /**
@@ -291,16 +252,16 @@ function terminalEvents(write: (text: string) => void, tty: boolean, onMessage?:
     toolStart: (call: ToolCall) => write(`\n${color.dim}● ${call.name}(${describeInput(call.input)})${color.reset}\n`),
     toolEnd: (_call: ToolCall, outcome: ToolOutcome) =>
       write(`${outcome.isError ? color.red : color.dim}  ⎿ ${describeOutcome(outcome)}${color.reset}\n`),
-    compacted: (outcome) => write(`\n${color.dim}[kompakcja kontekstu (${outcome.trigger}): ${outcome.preTokens} do ${outcome.postTokens} tokenów]${color.reset}\n`),
-    stopped: (reason: string) => process.stderr.write(`\n${color.dim}[wyjście przerwane: ${reason}]${color.reset}\n`),
+    compacted: (outcome) => write(`\n${color.dim}${t("cli.compacted", { trigger: outcome.trigger, before: String(outcome.preTokens), after: String(outcome.postTokens) })}${color.reset}\n`),
+    stopped: (reason: string) => process.stderr.write(`\n${color.dim}${t("cli.output_stopped", { reason })}${color.reset}\n`),
   };
 }
 
 /** Funkcja buduje podsumowanie przebiegu wypisywane po odpowiedzi: powód zakończenia, tury i tokeny. */
 function summary(result: LoopResult): string {
   const usage = result.last?.usage;
-  const tokens = usage ? `, tokeny: wejście ${usage.input_tokens}, wyjście ${usage.output_tokens}, odczyt z pamięci podręcznej ${usage.cache_read_input_tokens ?? 0}` : "";
-  return `[${result.end}, tury: ${result.turns}${tokens}]`;
+  const tokens = usage ? t("cli.run_tokens", { input: String(usage.input_tokens), output: String(usage.output_tokens), cache: String(usage.cache_read_input_tokens ?? 0) }) : "";
+  return t("cli.run_summary", { end: result.end, turns: String(result.turns), tokens });
 }
 
 /**
@@ -324,18 +285,18 @@ interface PermissionLog {
   toolUseId(): string;
 }
 
-/** Odpowiedź twierdząca na pytanie tak/nie w terminalu: „t” (tak) albo „y” (yes), bez względu na wielkość liter. */
+/** Odpowiedź twierdząca na pytanie tak/nie w terminalu według języka komunikatów; „y” obowiązuje w każdym języku. */
 function isYes(answer: string): boolean {
-  return /^[ty]/.test(answer.trim().toLowerCase());
+  return isAffirmative(activeLanguage(), answer);
 }
 
 /** Pytanie i odpowiedź trafiają do transkryptu: pytanie bez odpowiedzi wycofuje wznowienie sesji. */
 async function askOperator(request: PermissionRequest, reason: string | undefined, ask: (question: string) => Promise<string>, log: PermissionLog | undefined): Promise<boolean> {
   const pending = { requestId: randomUUID(), toolUseId: log?.toolUseId() ?? "", tool: request.tool };
   log?.record(permissionEntry(pending, "asked"));
-  const target = request.target ? ` dla ${request.target}` : "";
-  const why = reason ? ` (${reason})` : "";
-  const answer = await ask(`Zezwolić na ${request.tool}${target}${why}? [t/N] `);
+  const target = request.target ? t("permission.target", { target: request.target }) : "";
+  const why = reason ? t("permission.reason", { reason }) : "";
+  const answer = await ask(t("permission.allow_tool", { tool: request.tool, target, reason: why }));
   log?.record(permissionEntry(pending, "answered"));
   return isYes(answer);
 }
@@ -396,7 +357,7 @@ function attachSession(engine: Engine, runtime: PermissionRuntime, pinned: boole
 
 function sessionLine(engine: Engine): void {
   const color = palette(true);
-  process.stdout.write(`${color.dim}Sesja ${engine.session.id}; wznowienie: danaco-code --resume ${engine.session.id}.${color.reset}\n`);
+  process.stdout.write(`${color.dim}${t("cli.session_line", { id: engine.session.id })}${color.reset}\n`);
 }
 
 /**
@@ -409,10 +370,10 @@ async function interactiveMode(start: Engine, reader: Interface, host: SlashHost
   let engine = start;
   const ledger: SessionLedger = host.ledger ?? { costUsd: 0, turns: 0 };
   host.ledger = ledger;
-  process.stdout.write(`${PRODUCT} ${VERSION} · ${engine.model} · narzędzia: ${engine.toolNames.length}\n`);
+  process.stdout.write(t("cli.banner", { product: PRODUCT, version: VERSION, model: engine.model, tools: String(engine.toolNames.length) }) + "\n");
   sessionLine(engine);
   if (engine.restored !== undefined) process.stdout.write(`${color.dim}${resumedText(engine.session.id, engine.restored.title)}${color.reset}\n`);
-  process.stdout.write(`${color.dim}Wpisz wiadomość; /help: polecenia, /login: logowanie do Danaco, /exit: wyjście.${color.reset}\n`);
+  process.stdout.write(`${color.dim}${t("cli.banner_hint")}${color.reset}\n`);
   const events = terminalEvents((chunk) => process.stdout.write(chunk), true, (message) => {
     ledger.costUsd += cost(message.model, message.usage);
   });
@@ -469,7 +430,7 @@ async function interactiveMode(start: Engine, reader: Interface, host: SlashHost
     if (line.kind === "clear") await switchTo(engine.clearLaunch(), line.text);
     if (line.kind === "prefill") typed = line.prefill;
     if (line.kind === "compact") {
-      process.stdout.write(`${color.dim}Kompakcja rozmowy…${color.reset}\n`);
+      process.stdout.write(`${color.dim}${t("cli.compacting")}${color.reset}\n`);
       await turn(compactRun(engine, line.instructions, events));
     }
     if (line.kind === "message") await turn((signal) => engine.send(line.text, events, signal, { follow: false }));
@@ -583,15 +544,15 @@ function planLaunch(options: CliOptions, env: EnvSource, cwd: string, terminal: 
 
 /** Wykaz sesji katalogu roboczego z pytaniem o numer; brak wyboru kończy program kodem 0. */
 async function pickSession(plan: Extract<LaunchPlan, { kind: "pick" }>, ask: (question: string) => Promise<string>): Promise<SessionLaunch | number> {
-  process.stdout.write("Sesje tego katalogu:\n");
+  process.stdout.write(t("session.pick_title") + "\n");
   plan.sessions.forEach((session, index) => {
     const when = new Date(session.lastActivity || session.modified).toISOString();
     process.stdout.write(`${String(index + 1).padStart(3)}. ${session.sessionId}  ${when}  ${session.title ?? ""}\n`);
   });
-  const answer = (await ask(`Którą sesję wznowić? [1-${plan.sessions.length}]\n> `)).trim();
+  const answer = (await ask(t("session.pick_question", { last: String(plan.sessions.length) }) + "\n> ")).trim();
   const chosen = /^\d+$/.test(answer) ? plan.sessions[Number(answer) - 1] : undefined;
   if (chosen !== undefined) return plan.open(chosen.sessionId);
-  process.stdout.write("Nie wybrano sesji.\n");
+  process.stdout.write(t("session.pick_none") + "\n");
   return 0;
 }
 
@@ -627,6 +588,7 @@ async function sshMode(argv: string[], env: EnvSource): Promise<number | undefin
 async function main(rawArgv: string[], baseEnv: EnvSource): Promise<number> {
   const { argv: pluginArgv, pluginDirs } = extractPluginDirs(rawArgv);
   const env = withPluginDirs(baseEnv, pluginDirs);
+  useLanguage(resolveLanguage(resolveSettings(env, readSettingsFile, process.cwd(), userConfigDirectory(env))));
   if (!pluginArgv.some((value) => ["--version", "-v", "--help", "-h"].includes(value))) ensureProductDirectories({ env });
   const authCommand = await authMode(pluginArgv, env);
   if (authCommand !== undefined) return authCommand;
@@ -649,7 +611,7 @@ async function main(rawArgv: string[], baseEnv: EnvSource): Promise<number> {
     return 0;
   }
   if (args.help) {
-    process.stdout.write(USAGE);
+    process.stdout.write(usage());
     return 0;
   }
   if (args.unknown.length > 0) {
@@ -658,7 +620,7 @@ async function main(rawArgv: string[], baseEnv: EnvSource): Promise<number> {
   }
   const maxTurns = args.options.maxTurns;
   if (maxTurns !== undefined && !/^[1-9]\d*$/.test(maxTurns)) {
-    process.stderr.write(`Nieprawidłowa wartość --max-turns: ${maxTurns}. Wymagana liczba całkowita większa od zera.\n`);
+    process.stderr.write(t("cli.max_turns_invalid", { value: maxTurns }) + "\n");
     return 2;
   }
   const cwd = process.cwd();
@@ -732,7 +694,7 @@ async function main(rawArgv: string[], baseEnv: EnvSource): Promise<number> {
     }
     const text = args.print || (await readPipedInput());
     if (text.trim() === "") {
-      process.stderr.write("Brak wiadomości: podaj ją po -p, jako argumenty albo na wejściu standardowym.\n");
+      process.stderr.write(t("cli.no_message") + "\n");
       return 2;
     }
     return await printMode(engine, text, process.stdout.isTTY === true);

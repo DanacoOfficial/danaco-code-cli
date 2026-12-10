@@ -21,6 +21,7 @@ import { branchSwitch, forkSwitch, resumeSwitch } from "@danaco-code-cli/engine/
 import type { SessionSwitcher, SwitchOutcome } from "@danaco-code-cli/engine/session/switch.ts";
 import { sessionWorkPanel, workPanelAction } from "@danaco-code-cli/engine/tools/native-adapter/work-panel.ts";
 import { memoryActionOf } from "@danaco-code-cli/engine/memory/auto-memory.ts";
+import { t } from "@danaco-code-cli/i18n/catalog.ts";
 
 /** Interfejs opisuje rejestr poleceń ukośnikowych, który udostępnia wykaz poleceń oraz rozpoznanie polecenia z wiersza wejścia. */
 interface SlashRegistry {
@@ -87,7 +88,9 @@ interface SessionLedger {
 
 type SessionEffect = Extract<CommandEffect, { kind: "resume" | "fork" | "branch" | "rewind" | "rename" }>;
 
-const NO_SESSIONS = "Polecenia sesji są niedostępne w tej sesji.";
+function noSessions(): string {
+  return t("slash.no_sessions");
+}
 
 /**
  * Buduje migawkę stanu sesji przekazywaną poleceniu ukośnikowemu jako kontekst wykonania.
@@ -139,13 +142,13 @@ function applyPermissionEffect(host: SlashHost, effect: CommandEffect): SlashOut
   };
   if (effect.kind === "setPermissionMode") {
     const changed = permissions.setMode(effect.mode);
-    return { kind: "text", text: changed.ok ? `Tryb uprawnień: ${recorded(changed.value)}.` : `Tryb uprawnień bez zmian: ${changed.error.message}.` };
+    return { kind: "text", text: changed.ok ? t("slash.permission_mode_set", { mode: recorded(changed.value) }) : t("slash.permission_mode_unchanged", { message: changed.error.message }) };
   }
-  if (effect.kind === "toggle" && effect.feature === "plan") return { kind: "text", text: `Tryb uprawnień: ${recorded(permissions.leavePlan())}.` };
+  if (effect.kind === "toggle" && effect.feature === "plan") return { kind: "text", text: t("slash.permission_mode_set", { mode: recorded(permissions.leavePlan()) }) };
   if (effect.kind !== "addDir") return undefined;
   const added = permissions.addDirectory(effect.path);
   if (added.ok) void host.engine.instructions.addDirectory(added.value.path);
-  return { kind: "text", text: added.ok ? `Dodano katalog roboczy: ${added.value.path}.` : `Nie dodano katalogu roboczego: ${added.error.message}.` };
+  return { kind: "text", text: added.ok ? t("slash.directory_added", { path: added.value.path }) : t("slash.directory_not_added", { message: added.error.message }) };
 }
 
 function switchOutcome(outcome: SwitchOutcome): SlashOutcome {
@@ -156,13 +159,13 @@ function switchOutcome(outcome: SwitchOutcome): SlashOutcome {
 /** Funkcja realizuje przewinięcie w terminalu: podgląd plików, pytanie tak/nie i wypełnienie wiersza treścią odciętej tury. */
 async function rewindOutcome(host: SlashHost, effect: Extract<CommandEffect, { kind: "rewind" }>): Promise<SlashOutcome> {
   const rewind = host.engine.rewind;
-  if (rewind === undefined) return { kind: "text", text: NO_SESSIONS };
+  if (rewind === undefined) return { kind: "text", text: noSessions() };
   if (effect.turn === undefined) return { kind: "text", text: await rewind.list() };
   const mode = effect.mode ?? "both";
   const preview = mode === "conversation" ? undefined : await rewind.preview(effect.turn);
-  if (preview !== undefined && !preview.ok) return { kind: "text", text: "Przewinięcie niemożliwe: " + preview.text };
-  const question = (preview === undefined ? "" : preview.text + "\n") + `Przewinąć do tury ${effect.turn}? [t/N] `;
-  if (host.confirm !== undefined && !(await host.confirm(question))) return { kind: "text", text: "Anulowano przewinięcie." };
+  if (preview !== undefined && !preview.ok) return { kind: "text", text: t("slash.rewind_impossible", { message: preview.text }) };
+  const question = (preview === undefined ? "" : preview.text + "\n") + t("slash.rewind_question", { turn: String(effect.turn) });
+  if (host.confirm !== undefined && !(await host.confirm(question))) return { kind: "text", text: t("slash.rewind_cancelled") };
   const outcome = await rewind.turn(effect.turn, mode);
   return outcome.prefill === undefined ? { kind: "text", text: outcome.text } : { kind: "prefill", text: outcome.text, prefill: outcome.prefill };
 }
@@ -175,7 +178,7 @@ async function applySessionEffect(host: SlashHost, effect: SessionEffect): Promi
   }
   const sessions = host.sessions;
   const current = host.engine.session.id;
-  if (sessions === undefined) return { kind: "text", text: NO_SESSIONS };
+  if (sessions === undefined) return { kind: "text", text: noSessions() };
   if (effect.kind === "resume") return switchOutcome(resumeSwitch(sessions, current, effect.sessionId));
   if (effect.kind === "fork") return switchOutcome(await forkSwitch(sessions, current, effect.prompt));
   return switchOutcome(await branchSwitch(sessions, current, effect.title));
@@ -201,24 +204,24 @@ async function applyEffect(host: SlashHost, effect: CommandEffect | undefined): 
   if (effect.kind === "clear") return { kind: "clear", text: "" };
   const panel = workPanelAction(effect);
   if (panel !== undefined) return { kind: "text", text: sessionWorkPanel(host.engine.session.dir, panel, Date.now()).text };
-  if (effect.kind === "operatorTool") return { kind: "text", text: host.operator?.command(effect).text ?? "Polecenia Operatora są niedostępne w tej sesji." };
+  if (effect.kind === "operatorTool") return { kind: "text", text: host.operator?.command(effect).text ?? t("slash.no_operator") };
   if (effect.kind === "setCwd") {
     void host.engine.instructions.setCwd(effect.path);
-    return { kind: "text", text: `Pliki instrukcji według katalogu ${resolve(host.engine.instructions.cwd(), effect.path)}.` };
+    return { kind: "text", text: t("slash.instructions_follow", { path: resolve(host.engine.instructions.cwd(), effect.path) }) };
   }
   if (effect.kind === "setModel") {
     host.engine.setModel(effect.model);
-    return { kind: "text", text: `Model: ${effect.model}.` };
+    return { kind: "text", text: t("slash.model_set", { model: effect.model }) };
   }
   if (effect.kind === "sendPrompt") return { kind: "prompt", text: effect.prompt };
   if (effect.kind === "reload") {
     if (effect.target === "plugins") return { kind: "text", text: host.engine.reloadPlugins() };
     if (effect.target === "skills") return { kind: "text", text: host.engine.reloadSkills() };
-    return { kind: "text", text: `Nieznany cel przeładowania: ${effect.target}.` };
+    return { kind: "text", text: t("slash.reload_unknown", { target: effect.target }) };
   }
   // Styl odpowiedzi: zapis wyboru i przebudowa aktywnego stylu po stronie sesji Code CLI.
   if (effect.kind === "setOutputStyle") return { kind: "text", text: host.engine.setOutputStyle(effect.style) };
-  return { kind: "text", text: `Działanie "${effect.kind}" nie jest obsługiwane w sesji terminala.` };
+  return { kind: "text", text: t("slash.effect_unsupported", { effect: effect.kind }) };
 }
 
 /** Działania `/memory` i `/pause-memory` wykonuje magazyn pamięci sesji. */

@@ -142,13 +142,13 @@ test("a terminal session continues an interrupted turn with its model, rewinds c
   const rewound = messageTexts(bodyEndingWith("user: after the rewind"));
 
   expect(terminal.code).toBe(0);
-  expect(text).toContain("Sesja " + main);
+  expect(text).toContain("Session " + main);
   expect(continued["model"]).toBe(SONNET);
   expect(JSON.stringify(continued["messages"])).not.toContain(INTERRUPTED);
   expect(transcriptOf(main).filter((row) => row["subtype"] === "session_resumed").map((row) => row["interruption"])).toEqual(["none", "none", "interrupted_turn"]);
   expect(transcriptOf(main).findLast((row) => row["subtype"] === "session_resumed")).toMatchObject({ tail: "tool_result", stale: false, continued: true });
   expect(transcriptOf(main).find((row) => originKind(row) === "auto-continuation")).toMatchObject({ isMeta: true, message: { content: [{ type: "text", text: CONTINUE }] } });
-  expect(text).toContain("Przewinąć do tury 2? [t/N]");
+  expect(text).toContain("Rewind to turn 2? [y/N]");
   expect(text).toContain("> write version 2");
   expect(notes()).toBe("version 1\n");
   expect(rewound[0]).toBe("user: write version 1");

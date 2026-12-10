@@ -185,7 +185,7 @@ describe("mcp reset-project-choices and serve", () => {
     for (const argv of [["--help"], ["-h"], ["help"], []]) {
       const result = runMcpCommand(argv, makeDeps({}).deps);
       expect(result.code).toBe(0);
-      expect(result.lines[0]).toBe("Użycie: danaco-code mcp <podkomenda> [argumenty]");
+      expect(result.lines[0]).toBe("Usage: danaco-code mcp <subcommand> [arguments]");
     }
   });
 });

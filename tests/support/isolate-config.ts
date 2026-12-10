@@ -14,6 +14,9 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
+// Testy porównują teksty angielskie (język domyślny), więc LANG maszyny nie zmienia ich wyniku.
+if (process.env["DANACO_CODE_CLI_LANGUAGE"] === undefined) process.env["DANACO_CODE_CLI_LANGUAGE"] = "en";
+
 if (process.env["DANACO_CODE_CLI_CODE_CONFIG_DIR"] === undefined) {
   const directory = mkdtempSync(join(tmpdir(), "danaco-test-config-"));
   process.env["DANACO_CODE_CLI_CODE_CONFIG_DIR"] = directory;
