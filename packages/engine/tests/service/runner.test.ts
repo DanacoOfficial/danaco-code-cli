@@ -772,6 +772,30 @@ test("the output-style command lists the styles of the session and reports the r
   expect(control.content).toBe("Ustawiono styl odpowiedzi: Concise.");
 });
 
+test("the goal command stores the goal in the session and starts a turn that works toward it", async () => {
+  const goals: string[] = [];
+  const turns: string[] = [];
+  const { input, done } = harness(replyOk, {
+    commands: createBuiltinRegistry(),
+    createEngine: async () => ({
+      model: "s1",
+      session: { id: "session-1", dir: "/tmp" },
+      toolNames: [],
+      send: (text, events, signal) => {
+        turns.push(text);
+        return replyOk(text, events, signal, {} as EngineHooks);
+      },
+      setGoal: (goal) => void goals.push(goal),
+    }),
+  });
+  input.push(user("/goal ship the release"));
+  input.close();
+  await done;
+  expect(goals).toEqual(["ship the release"]);
+  expect(turns).toHaveLength(1);
+  expect(turns[0]).toContain("Session goal set by the Operator: ship the release");
+});
+
 test("a /STOP message interrupts the running turn and passes its text to the model", async () => {
   const seen: string[] = [];
   const behavior: Behavior = (text, events, signal) => {

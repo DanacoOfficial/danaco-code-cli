@@ -11,6 +11,7 @@
 
 import type { ConversationPorts } from "../tools/conversation/index.ts";
 import type { AskHandler } from "../tools/interaction/index.ts";
+import type { HostRequestPorts } from "../tools/host/requests.ts";
 
 const ACCEPT = "Przyjmij";
 const REJECT = "Odrzuć";
@@ -58,7 +59,52 @@ function askConversationPorts(ask: AskHandler | undefined): ConversationPorts {
   };
 }
 
-export { askConversationPorts };
+const SETUP = "Skonfiguruj";
+const NOT_NOW = "Nie teraz";
+const ALLOW = "Zezwól";
+const DENY = "Odmów";
+
+/**
+ * Porty próśb do hosta (`offerChromeSetup`, `requestComputer`) zbudowane na porcie pytań; bez portu pytań zwraca pusty zestaw.
+ *
+ * @param ask Port pytań sesji.
+ * @returns Porty narzędzi OfferChromeSetup i request_computer.
+ */
+function askHostRequestPorts(ask: AskHandler | undefined): HostRequestPorts {
+  if (ask === undefined) return {};
+  return {
+    async offerChromeSetup(reason, context) {
+      const reply = await ask(
+        [
+          {
+            question: "Model chce sterować przeglądarką, a rozszerzenie przeglądarki nie jest skonfigurowane" + (reason === "" ? "." : ": " + reason),
+            header: "Przeglądarka",
+            options: [{ label: SETUP, description: "Rozpoczyna konfigurację rozszerzenia przeglądarki." }, { label: NOT_NOW, description: "Model kontynuuje bez przeglądarki." }],
+            multiSelect: false,
+          },
+        ],
+        context,
+      );
+      return reply.answers[0]?.selected[0] === SETUP ? "accepted" : "declined";
+    },
+    async requestComputer(task, context) {
+      const reply = await ask(
+        [
+          {
+            question: "Model prosi o dostęp do komputera (ekran, mysz, klawiatura) dla zadania: " + task,
+            header: "Komputer",
+            options: [{ label: ALLOW, description: "Model może sterować komputerem w tym zadaniu." }, { label: DENY, description: "Model kontynuuje bez dostępu do komputera." }],
+            multiSelect: false,
+          },
+        ],
+        context,
+      );
+      return reply.answers[0]?.selected[0] === ALLOW ? { granted: true } : { granted: false, note: "The user declined." };
+    },
+  };
+}
+
+export { askConversationPorts, askHostRequestPorts };
 
 // Copyright (c) 2026 Danaco Official | Danaco Holding Group Sp. z o.o. All rights reserved.
 // Use is subject to license terms: see the LICENSE file or https://www.danaco-group.pl

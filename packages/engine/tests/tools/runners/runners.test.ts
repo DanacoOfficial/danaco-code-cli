@@ -14,6 +14,7 @@ import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createRunnerMetrics, renderMetrics, startHealthServer } from "@danaco-code-cli/engine/cloud/runner-health.ts";
+import { askHostRequestPorts } from "@danaco-code-cli/engine/engine/conversation-ports.ts";
 import { hostRequestTools } from "@danaco-code-cli/engine/tools/host/requests.ts";
 import { postInbox } from "@danaco-code-cli/engine/tools/conversation/index.ts";
 import { runnerTools } from "@danaco-code-cli/engine/tools/runners/index.ts";
@@ -159,6 +160,20 @@ describe("host request tools", () => {
     await expect(all.get("request_computer")!.run({}, ctx)).rejects.toThrow("task");
     const bare = requests({});
     expect((await bare.get("OfferChromeSetup")!.run({}, toolContext({ behavior: "allow" }, { cwd: work, session: { dir: join(work, "other"), id: "s2" } }))).text).toContain("nie została pokazana");
+  });
+});
+
+describe("host request ports built on the question port", () => {
+  test("an accepted offer and a granted request, and a refusal", async () => {
+    const answer = (label: string) => async (questions: readonly { header?: string }[]) => ({ answers: [{ header: questions[0]?.header ?? "", selected: [label] }] });
+    const yes = askHostRequestPorts(answer("Skonfiguruj") as never);
+    expect(await yes.offerChromeSetup!("formularz", context())).toBe("accepted");
+    const allow = askHostRequestPorts(answer("Zezwól") as never);
+    expect(await allow.requestComputer!("arkusz", context())).toEqual({ granted: true });
+    const no = askHostRequestPorts(answer("Odmów") as never);
+    expect(await no.requestComputer!("arkusz", context())).toMatchObject({ granted: false });
+    expect(await no.offerChromeSetup!("", context())).toBe("declined");
+    expect(askHostRequestPorts(undefined)).toEqual({});
   });
 });
 

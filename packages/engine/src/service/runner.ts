@@ -106,6 +106,7 @@ interface ServiceEngine {
   reloadSkills?(): string;
   // Metoda zmienia styl odpowiedzi na polecenie /output-style i zwraca komunikat dla klienta.
   setOutputStyle?(style: string): string;
+  setGoal?(goal: string): void;
   // Metoda zwraca wykaz dostępnych stylów odpowiedzi dla polecenia /output-style bez argumentu.
   outputStyles?(): OutputStyleEntry[];
   cache?(): CacheInspection;
@@ -454,6 +455,12 @@ async function runService(options: ServiceOptions): Promise<number> {
         parent_tool_use_id: null,
       };
       return { uuid: options.newUuid(), text: effect.prompt, row };
+    } else if (effect.kind === "setGoal") {
+      // Cel sesji: zapis w katalogu sesji i tura, która zleca prowadzenie pracy do jego osiągnięcia.
+      engine.setGoal?.(effect.goal);
+      const prompt = `Session goal set by the Operator: ${effect.goal}\nWork toward this goal until it is met, then report what was done and how it can be verified.`;
+      const row: UserInputRow = { type: "user", message: { role: "user", content: prompt }, parent_tool_use_id: null };
+      return { uuid: options.newUuid(), text: prompt, row };
     } else if (effect.kind === "reload") {
       if (effect.target === "plugins") engine.reloadPlugins?.();
       else if (effect.target === "skills") engine.reloadSkills?.();
