@@ -16,6 +16,7 @@ import { mergeUsageFrame } from "./usage.ts";
 import type { ContentDelta, StreamEvent } from "./stream-events.ts";
 import { parsePartialJson } from "./partial-json.ts";
 import { AbortError, isAbortLike } from "./errors.ts";
+import { clientModel } from "./keys.ts";
 
 /** Błąd: strumień zakończył się bez wiadomości asystenta. */
 const NO_MESSAGE_MESSAGE = "stream ended without producing a Message with role=assistant";
@@ -97,6 +98,24 @@ function applyDelta(block: ContentBlock | undefined, delta: ContentDelta): Conte
     default:
       return block;
   }
+}
+
+/**
+ * Sprowadza nazwę modelu w zdarzeniu `message_start` i w bloku `fallback` do aliasu klienta, zanim zdarzenie trafi do
+ * migawki i do odbiorców strumienia; pozostałe zdarzenia wracają bez zmian.
+ */
+function withClientModel(event: StreamEvent): StreamEvent {
+  if (event.type === "message_start") {
+    const model = clientModel(event.message.model);
+    return model === event.message.model ? event : { ...event, message: { ...event.message, model } };
+  }
+  if (event.type === "content_block_start") {
+    const block = event.content_block as ContentBlock & { to?: { model: string } };
+    if ((block as { type: string }).type !== "fallback" || block.to === undefined) return event;
+    const model = clientModel(block.to.model);
+    return model === block.to.model ? event : { ...event, content_block: { ...block, to: { ...block.to, model } } as unknown as ContentBlock };
+  }
+  return event;
 }
 
 /**
@@ -277,8 +296,9 @@ class MessageStream {
   }
 
   /** Przyjmuje jedno zdarzenie strumienia i emituje zdarzenia pochodne. */
-  push(event: StreamEvent): void {
+  push(received: StreamEvent): void {
     if (this.#ended) return;
+    const event = withClientModel(received);
     const snapshot = reduceSnapshot(this.#snapshot, event, (message) => this.fail(new DanacoError("STREAM_TOOL_INPUT", message)));
     this.#snapshot = snapshot;
     this.#emit("streamEvent", event, snapshot);

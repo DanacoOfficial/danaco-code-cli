@@ -54,9 +54,9 @@ const MODEL = defineGroup("MODEL", {
   OUTPUT_DEFAULT_TOKENS: { kind: "number", fallback: 32000 },
   OUTPUT_UPPER_TOKENS: { kind: "number", fallback: 128000 },
   OUTPUT_FLOOR_TOKENS: { kind: "number", fallback: 4096 },
-  LEGACY_SMALL_OUTPUT_MODELS: { kind: "list", fallback: ["claude-3-opus", "claude-3-haiku"] },
+  LEGACY_SMALL_OUTPUT_MODELS: { kind: "list", fallback: ["danaco-3-opus", "danaco-3-haiku"] },
   LEGACY_SMALL_OUTPUT_TOKENS: { kind: "number", fallback: 4096 },
-  LEGACY_MEDIUM_OUTPUT_MODELS: { kind: "list", fallback: ["claude-3-sonnet"] },
+  LEGACY_MEDIUM_OUTPUT_MODELS: { kind: "list", fallback: ["danaco-3-sonnet"] },
   LEGACY_MEDIUM_OUTPUT_TOKENS: { kind: "number", fallback: 8192 },
 });
 

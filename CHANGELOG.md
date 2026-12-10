@@ -19,6 +19,11 @@ Format według [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/), w
 
 ### Changed
 
+- Nazwy modeli dostawcy nie są widoczne dla użytkownika: domyślne wartości `DANACO_CODE_CLI_MODELS_*`, `DANACO_CODE_CLI_ENGINE_MODEL`,
+  `DANACO_CODE_CLI_MODEL_LEGACY_*_OUTPUT_MODELS` i modele okien oceniających to aliasy `danaco-*`; SDK zamienia alias na nazwę dostawcy
+  wyłącznie w żądaniu przy połączeniu wprost, a nazwę modelu w odpowiedzi (`message_start`, blok `fallback`, odpowiedź bez strumienia)
+  sprowadza do aliasu klienta. `--model` z nazwą dostawcy daje alias klienta.
+
 - Repozytorium ma układ monorepo profilu `wieloskladnikowy`: Code CLI w `packages/` (`engine`, `sdk`, `config`, `crypto`, `shared`), aplikacja CLI w `apps/cli`,
   budowa w `tools/build`, testy przekrojowe w `tests/integration` i `tests/e2e`. Importy między pakietami mają postać `@danaco-code-cli/<pakiet>/<plik>`.
 - Zmienne środowiska produktu mają przedrostek `DANACO_CODE_CLI_`; nazwy narzucone przez dostawcę Code CLI zachowały pierwotną postać (`docs/environment.md`).

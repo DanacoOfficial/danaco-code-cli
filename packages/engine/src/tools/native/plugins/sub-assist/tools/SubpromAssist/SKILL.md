@@ -147,7 +147,7 @@ Stan okna:
 ```
 
 ```text
-okno: otwarte; model: claude-haiku-5-5
+okno: otwarte; model: danaco-haiku-5-5
 propozycje: w redakcji 0, czeka na Operatora 1, gotowe 0, wysłane 0, odrzucone 0, błędy 0
 pytania bez odpowiedzi:
 proposal-1 question-1: Który plik testu masz na myśli?

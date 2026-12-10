@@ -427,7 +427,8 @@ class ModelCatalog {
   maxOutputOf(idOrAlias: string, options: OutputOptions = {}): MaxOutput {
     const record = this.resolve(idOrAlias);
     const name = this.canonical(idOrAlias) ?? idOrAlias;
-    const legacy = this.#defaults.legacyOutputs.find((group) => group.models.includes(name));
+    const alias = name.startsWith("claude-") ? DANACO_PREFIX + name.slice("claude-".length) : name;
+        const legacy = this.#defaults.legacyOutputs.find((group) => group.models.includes(name) || group.models.includes(alias));
     const family = familyLimits(name)?.output;
     const fallback: MaxOutput = family ?? (legacy ? { default: legacy.tokens, upper: legacy.tokens } : { default: this.#defaults.outputDefault, upper: this.#defaults.outputUpper });
     let { default: value, upper } = record ? record.maxOutput : fallback;
