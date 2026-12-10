@@ -39,7 +39,7 @@ import type { AskHandler } from "../tools/interaction/index.ts";
 import { planTools } from "../tools/plan/index.ts";
 import { conversationTools } from "../tools/conversation/index.ts";
 import type { ConversationPorts } from "../tools/conversation/index.ts";
-import { askConversationPorts } from "./conversation-ports.ts";
+import { askConversationPorts, askHostRequestPorts } from "./conversation-ports.ts";
 import { autoMemoryPort, memoryTools, workspaceTools } from "../tools/workspace/index.ts";
 import type { WorkspacePorts } from "../tools/workspace/index.ts";
 import { CodeApiClient } from "../cloud/client.ts";
@@ -51,7 +51,7 @@ import type { RunnerPorts } from "../tools/runners/index.ts";
 import { artifactTools } from "../tools/artifacts/index.ts";
 import { TriggerStore, projectAndTriggerTools, startTriggerServer } from "../tools/projects/index.ts";
 import type { ProjectPorts, TriggerDispatch, TriggerPorts, TriggerServer } from "../tools/projects/index.ts";
-import { CONVERSATION_AREA, postInbox } from "../tools/conversation/index.ts";
+import { CONVERSATION_AREA, postInbox, setSessionGoal } from "../tools/conversation/index.ts";
 import type { PlanController } from "../tools/plan/index.ts";
 import { extractionPrompt } from "../tools/native-adapter/prototype-fields.ts";
 import type { FetchExtractor } from "../tools/native-adapter/prototype-fields.ts";
@@ -238,6 +238,8 @@ interface Engine {
   // Przeładowanie podsystemów na żądanie polecenia; zwraca komunikat dla operatora.
   reloadPlugins(): string;
   reloadSkills(): string;
+  /** Zapisuje cel sesji ustawiony poleceniem `/goal` (plik `conversation/goal.json`). */
+  setGoal(goal: string): void;
   /** Zmienia styl odpowiedzi poleceniem `/output-style`; nieznana nazwa pozostawia styl bieżący. Zwraca komunikat dla Operatora. */
   setOutputStyle(style: string): string;
   /** Metoda zwraca wykaz dostępnych stylów odpowiedzi z opisem, pochodzeniem i oznaczeniem stylu bieżącego. */
@@ -549,7 +551,7 @@ async function createEngine(options: EngineOptions): Promise<Engine> {
     }),
     ...(options.ask === undefined ? [] : interactionTools({ ask: options.ask })),
     ...(options.plan === undefined ? [] : planTools({ controller: options.plan })),
-    ...conversationTools({ ...askConversationPorts(options.ask), ...options.conversation }),
+    ...conversationTools({ ...askConversationPorts(options.ask), setGoal: (goal) => void setSessionGoal(session.dir, goal, Date.now()), ...options.conversation }),
   ];
   for (const tool of sessionTools) {
     registry.unregister(tool.name);
@@ -815,6 +817,7 @@ async function createEngine(options: EngineOptions): Promise<Engine> {
   const entryScript = process.argv[1] ?? "";
   const runnerLaunch = /\.(ts|js|mjs)$/.test(entryScript) ? [process.execPath, entryScript] : [process.execPath];
   const hostRequestPorts: HostRequestPorts = {
+    ...askHostRequestPorts(options.ask),
     works: () => hostWorks.list().map((work) => ({ id: work.id, tool: work.tool, state: "running", startedAt: work.startedAt })),
   };
   const runnerPorts: RunnerPorts = {
@@ -1038,6 +1041,9 @@ async function createEngine(options: EngineOptions): Promise<Engine> {
       for (const name of CATALOG_SKILL_TOOLS) registry.unregister(name);
       skills = buildSkillTools();
       return `Reloaded ${skills.length} skill(s).`;
+    },
+    setGoal(goal) {
+      setSessionGoal(session.dir, goal, Date.now());
     },
     setOutputStyle(style) {
       const resolution = resolveOutputStyle(outputStyleRegistry, style);

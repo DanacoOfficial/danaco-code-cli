@@ -26,6 +26,8 @@ Format według [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/), w
 - Narzędzia projektów i wyzwalaczy zdalnych (`src/tools/projects`): `Projects` (wykaz, informacje, tworzenie, zmiana, usunięcie do kosza,
   dokumenty, wyszukiwanie, pamięć projektu, rutyny cron, ikona i kolor), `SendToProject`, `SendToProjectContext` oraz `RemoteTrigger`
   (webhooki z podpisem HMAC-SHA256, przebiegi i logi); serwer webhooków włącza `DANACO_CODE_CLI_TRIGGERS_LISTEN` (`docs/tools/project-tools.md`).
+- Polecenie `/goal` ma obsługę w usłudze: cel trafia do `conversation/goal.json` sesji (ten sam zapis dla przyjętego `ProposeGoal`), a Operator dostaje turę prowadzącą pracę do osiągnięcia celu.
+- `OfferChromeSetup` i `request_computer` pytają użytkownika przez port pytań sesji (`askHostRequestPorts`); bez portu pytań zwracają informację o braku obsługi.
 - Kontrola wywołań narzędzi przeglądarki w testach E2E (`src/browser-test/vet.ts`): sekrety, klawisze, pliki przebiegów i dozwolone adresy (`docs/browser-test-vet.md`).
 - SDK: opcja `hooks` (hooki w procesie klienta, żądanie `hook_callback`, rejestracja w `initialize`; `docs/agent-sdk.md`).
 - Szablony agentów (`src/agents/templates.ts`): dokument z sekcjami agent.md, environment.yaml i session.yaml, katalogi `DANACO_CODE_CLI_AGENT_TEMPLATES_DIRS`,

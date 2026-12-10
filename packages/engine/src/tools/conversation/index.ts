@@ -63,6 +63,7 @@ export { END_REASONS, TODO_STATUSES } from "./control.ts";
 export type { TodoItem, TodoStatus } from "./control.ts";
 export { REGRESSION_CATEGORIES, REGRESSION_TAXONOMY } from "./feedback.ts";
 export { postInbox } from "./messaging.ts";
+export { setSessionGoal } from "./common.ts";
 export { DEFAULT_ROLES } from "./onboarding.ts";
 
 // Copyright (c) 2026 Danaco Official | Danaco Holding Group Sp. z o.o. All rights reserved.

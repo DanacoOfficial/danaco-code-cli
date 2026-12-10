@@ -146,6 +146,18 @@ function appendRecord(context: ToolContext, file: string, record: unknown): stri
   return path;
 }
 
+/** Zapisuje cel sesji (`conversation/goal.json`) i dopisuje go do dziennika celów; zwraca ścieżkę pliku celu. */
+function setSessionGoal(sessionDir: string, goal: string, at: number): string {
+  const dir = join(sessionDir, CONVERSATION_AREA);
+  mkdirSync(dir, { recursive: true });
+  const path = join(dir, "goal.json");
+  const temporary = path + "." + randomBytes(4).toString("hex") + ".tmp";
+  writeFileSync(temporary, JSON.stringify({ goal, at }, null, 2) + "\n");
+  renameSync(temporary, path);
+  appendFileSync(join(dir, "goals.jsonl"), JSON.stringify({ kind: "set", goal, at }) + "\n");
+  return path;
+}
+
 /** Rekordy dziennika JSON Lines obszaru; wiersze uszkodzone są pomijane. */
 function readRecords<T>(context: ToolContext, file: string): T[] {
   const path = join(areaDir(context), file);
@@ -208,7 +220,7 @@ function conversationResult(title: string, entries: KeyValueEntry[], text: strin
   return { view: viewModel({ ...panel(title), children }), data, text };
 }
 
-export { CONVERSATION_AREA, appendRecord, areaDir, conversationResult, enumField, listField, nextId, readRecords, readState, textField, writeState };
+export { CONVERSATION_AREA, setSessionGoal, appendRecord, areaDir, conversationResult, enumField, listField, nextId, readRecords, readState, textField, writeState };
 export type { ConversationPorts, EndRequest, FeedbackReport, GoalProposal, InboxEntry, OnboardingRole, OutgoingMessage, PushRequest };
 
 // Copyright (c) 2026 Danaco Official | Danaco Holding Group Sp. z o.o. All rights reserved.
