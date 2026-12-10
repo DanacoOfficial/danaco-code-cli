@@ -20,6 +20,7 @@ Format według [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/), w
 ### Added
 
 - `docs/release-plan.md`: zakres wydania 1.0.0, stan wyjściowy, wymagania blokujące publikację, prace z kryteriami odbioru i otwarte decyzje.
+- `docs/functional-parity.md`: wykaz funkcji wymaganych dla zgodności Code CLI ze stanem w kodzie, miejscem w kodzie i wymaganą pracą.
 
 ### Changed
 

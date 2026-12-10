@@ -116,6 +116,7 @@ wyłącznie przez pull request.
 | `docs/telemetry.md` | telemetria i jej wyłączenie |
 | `docs/session-portability.md` | przenośność sesji między hostami i systemami |
 | `docs/release-plan.md` | zakres wydania 1.0.0, wymagania blokujące publikację, prace i kryteria odbioru |
+| `docs/functional-parity.md` | wykaz funkcji wymaganych dla zgodności Code CLI ze stanem w kodzie i wymaganą pracą |
 
 ## Bezpieczeństwo
 
