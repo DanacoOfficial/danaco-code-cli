@@ -13,6 +13,7 @@ import { err, ok } from "@danaco-code-cli/shared/index.ts";
 import type { Clock } from "@danaco-code-cli/shared/index.ts";
 import { selectionOf } from "../tools/bindings/target.ts";
 import type { LoopEvents, LoopResult } from "../engine/loop.ts";
+import { extendedPlanPrompt } from "../engine/extended-plan.ts";
 import type { WakePort } from "../engine/turns.ts";
 import type { InstructionsView } from "../engine/instructions.ts";
 import type { Delivered } from "../tools/native-adapter/contract.ts";
@@ -459,6 +460,13 @@ async function runService(options: ServiceOptions): Promise<number> {
       // Cel sesji: zapis w katalogu sesji i tura, która zleca prowadzenie pracy do jego osiągnięcia.
       engine.setGoal?.(effect.goal);
       const prompt = `Session goal set by the Operator: ${effect.goal}\nWork toward this goal until it is met, then report what was done and how it can be verified.`;
+      const row: UserInputRow = { type: "user", message: { role: "user", content: prompt }, parent_tool_use_id: null };
+      return { uuid: options.newUuid(), text: prompt, row };
+    } else if (effect.kind === "extendedPlan") {
+      // Planowanie rozszerzone: tryb planu i tura z instrukcją trzech agentów eksploracji, agenta krytyki i ExitPlanMode.
+      const result = handleControlRequest({ subtype: "set_permission_mode", mode: "plan" as PermissionMode }, context) as ControlResult;
+      if (!result.ok) options.logError(`[service] ${result.error}\n`);
+      const prompt = extendedPlanPrompt(effect.task);
       const row: UserInputRow = { type: "user", message: { role: "user", content: prompt }, parent_tool_use_id: null };
       return { uuid: options.newUuid(), text: prompt, row };
     } else if (effect.kind === "reload") {

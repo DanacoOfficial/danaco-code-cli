@@ -796,6 +796,30 @@ test("the goal command stores the goal in the session and starts a turn that wor
   expect(turns[0]).toContain("Session goal set by the Operator: ship the release");
 });
 
+test("the ultraplan command enters plan mode and starts a turn with the multi-agent planning instructions", async () => {
+  const turns: string[] = [];
+  const { input, rows, done } = harness(replyOk, {
+    commands: createBuiltinRegistry(),
+    createEngine: async () => ({
+      model: "s1",
+      session: { id: "session-1", dir: "/tmp" },
+      toolNames: [],
+      send: (text, events, signal) => {
+        turns.push(text);
+        return replyOk(text, events, signal, {} as EngineHooks);
+      },
+    }),
+  });
+  input.push(user("/ultraplan add a billing page"));
+  input.close();
+  await done;
+  expect(turns).toHaveLength(1);
+  expect(turns[0]).toStartWith("add a billing page");
+  expect(turns[0]).toContain("ExitPlanMode");
+  expect(turns[0]).toContain("__ULTRAPLAN_TELEPORT_LOCAL__");
+  expect(rows.length).toBeGreaterThan(0);
+});
+
 test("a /STOP message interrupts the running turn and passes its text to the model", async () => {
   const seen: string[] = [];
   const behavior: Behavior = (text, events, signal) => {

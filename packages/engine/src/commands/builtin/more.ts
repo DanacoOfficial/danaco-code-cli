@@ -88,6 +88,19 @@ const goal: Command = {
   },
 };
 
+/** Stała definiuje polecenie planowania rozszerzonego: tryb planu, trzy agenty eksploracji, agent krytyki i ExitPlanMode. */
+const ultraplan: Command = {
+  name: "ultraplan",
+  aliases: [],
+  description: "Planowanie rozszerzone: trzy agenty eksploracji, agent krytyki i zatwierdzenie planu.",
+  argumentHint: "<zadanie>",
+  kind: "local",
+  run: (args) => {
+    if (args === "") return { text: "Podaj zadanie do zaplanowania." };
+    return { text: "Rozpoczęto planowanie rozszerzone: " + args + ".", effect: { kind: "extendedPlan", task: args } };
+  },
+};
+
 /** Stała mapuje pochodzenie definicji stylu na etykietę prezentowaną na liście stylów odpowiedzi. */
 const STYLE_SOURCE_LABELS: Record<OutputStyleSource, string> = {
   "built-in": "wbudowany",
@@ -344,7 +357,7 @@ const importFile: Command = {
  */
 function moreCommands(): Command[] {
   return [
-    usage, plan, fast, brief, pauseMemory, goal, outputStyle, restart, rewind, branch, fork, subtask,
+    usage, plan, fast, brief, pauseMemory, goal, ultraplan, outputStyle, restart, rewind, branch, fork, subtask,
     ultrareview, color, tui, reloadSkills, reloadPlugins, skillDoctor, keybindings, statusline, loops, diff, importFile,
   ];
 }
