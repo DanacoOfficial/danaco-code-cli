@@ -73,12 +73,31 @@ function translatorFor(env?: EnvSource): Translator {
   return createTranslator(resolveLanguage(env));
 }
 
+// Język procesu ustala program po scaleniu ustawień ze środowiskiem; do tego czasu obowiązuje język ze środowiska procesu.
+let active: Language | undefined;
+
+/** Ustala język komunikatów procesu, zwykle według `resolveLanguage` ze środowiska scalonego z ustawieniami. */
+function useLanguage(language: Language): void {
+  active = language;
+}
+
+/** Zwraca język komunikatów procesu; przed `useLanguage` wyznacza go ze środowiska procesu. */
+function activeLanguage(): Language {
+  active ??= resolveLanguage();
+  return active;
+}
+
+/** Zwraca komunikat dla klucza w języku procesu. */
+function t(key: MessageKey, params?: MessageParams): string {
+  return translate(activeLanguage(), key, params);
+}
+
 /** Zwraca klucze katalogu języka; służy do sprawdzania zgodności katalogów. */
 function catalogKeys(language: Language): string[] {
   return Object.keys(CATALOGS[language]).sort();
 }
 
-export { catalogKeys, createTranslator, translate, translatorFor };
+export { activeLanguage, catalogKeys, createTranslator, t, translate, translatorFor, useLanguage };
 export type { MessageKey, MessageParams, Translator };
 
 // Copyright (c) 2026 Danaco Official | Danaco Holding Group Sp. z o.o. All rights reserved.

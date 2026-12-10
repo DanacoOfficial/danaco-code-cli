@@ -11,7 +11,7 @@
 
 import { expect, test } from "bun:test";
 import { isAffirmative } from "@danaco-code-cli/i18n/answers.ts";
-import { catalogKeys, createTranslator, translatorFor } from "@danaco-code-cli/i18n/catalog.ts";
+import { activeLanguage, catalogKeys, createTranslator, t, translatorFor, useLanguage } from "@danaco-code-cli/i18n/catalog.ts";
 import { SUPPORTED_LANGUAGES } from "@danaco-code-cli/i18n/language.ts";
 
 const PLURAL_MARK = "#";
@@ -57,6 +57,15 @@ test("plural forms follow the rules of the language", () => {
 test("the translator follows the environment and reports its language", () => {
   expect(translatorFor({ DANACO_CODE_CLI_LANGUAGE: "pl" })("common.cancelled")).toBe("Anulowano.");
   expect(translatorFor({}).language).toBe("en");
+});
+
+test("the process language set by useLanguage drives t", () => {
+  const before = activeLanguage();
+  useLanguage("pl");
+  expect(t("common.cancelled")).toBe("Anulowano.");
+  useLanguage("en");
+  expect(t("common.cancelled")).toBe("Cancelled.");
+  useLanguage(before);
 });
 
 test("an affirmative answer depends on the language and accepts y everywhere", () => {
