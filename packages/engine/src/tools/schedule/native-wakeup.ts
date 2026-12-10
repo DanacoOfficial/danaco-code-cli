@@ -27,6 +27,7 @@ import type { TaskDefinition } from "../native/cron/store.ts";
 import type { Receipt } from "../native/core/index.ts";
 import { nativeSessions } from "../native-adapter/session.ts";
 import type { NativeSession, NativeSessions } from "../native-adapter/session.ts";
+import { expandAutonomousLoop } from "../../engine/autonomous-loop.ts";
 import { ToolError } from "../tool.ts";
 import type { ToolContext } from "../tool.ts";
 import type { ScheduleHandle, ScheduleRequest } from "../../agents/shared-types.ts";
@@ -50,7 +51,8 @@ function accepted(receipt: Receipt): string {
 
 function messageOf(request: ScheduleRequest): string {
   const text = (request.prompt ?? "").trim() || (request.routine ?? "").trim() || DEFAULT_MESSAGE;
-  return text.slice(0, MESSAGE_MAX_CHARS);
+  // Preludium trybu autonomicznego dochodzi po przycięciu treści, aby limit nie uciął instrukcji systemowych.
+  return expandAutonomousLoop(text.slice(0, MESSAGE_MAX_CHARS));
 }
 
 /** Wybudzenia czasowe prowadzi harmonogram natywny; zdarzenia nie mają terminu i pozostają u wykonawcy pamięciowego. */

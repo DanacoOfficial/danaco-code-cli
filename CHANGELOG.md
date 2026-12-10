@@ -19,6 +19,10 @@ Format według [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/), w
 
 ### Added
 
+- Tryb autonomiczny `/loop`: znacznik `<<autonomous-loop>>` w `prompt` narzędzia ScheduleWakeup rozwija się przy wybudzeniu w preludium
+  systemowe (opiekun rozpoczętej pracy: PR w toku, niedokończona implementacja, zapowiedziane zobowiązania); wariant
+  `<<autonomous-loop>> persistent` planuje kolejne wybudzenia (`src/engine/autonomous-loop.ts`).
+- Tryb uprawnień `bubble` w definicjach agentów (`permissionMode: bubble`) i w rangach ograniczania trybu dziecka (poniżej `default`).
 - Narzędzia obszaru roboczego (`src/tools/workspace`): `TaskStop` (prace `host-N`, `sub-N`, `work-N`), `EnterWorktree` i `ExitWorktree`
   (drzewo `.danaco/worktrees/<name>`, gałąź `worktree/<name>`, ochrona niezapisanych zmian i nowych rewizji), `MemoryList`, `MemoryRead`,
   `MemoryWrite`, `MemoryForget` na pamięci automatycznej; `HostWorks.list` i `HostWorks.stop` (`docs/tools/workspace-tools.md`).

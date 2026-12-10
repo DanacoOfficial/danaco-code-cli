@@ -17,7 +17,7 @@ import type { AgentDefinition, AgentMemoryRef, DefinitionPermissionMode } from "
 import type { FrontmatterValue } from "../skills/frontmatter.ts";
 
 /** To dozwolone tryby uprawnień definicji agenta. */
-const PERMISSION_MODES: readonly DefinitionPermissionMode[] = ["default", "plan", "acceptEdits", "bypassPermissions", "dontAsk"];
+const PERMISSION_MODES: readonly DefinitionPermissionMode[] = ["default", "plan", "acceptEdits", "bypassPermissions", "dontAsk", "bubble"];
 
 /** To dozwolone poziomy wysiłku definicji agenta. */
 const EFFORTS: readonly Effort[] = ["low", "medium", "high", "xhigh", "max"];

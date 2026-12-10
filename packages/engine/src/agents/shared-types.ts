@@ -120,8 +120,11 @@ interface AgentLauncher {
 
 // To definicje agentów, agenci wbudowani, pamięć, hooki uruchomienia, obserwatorzy oraz postęp.
 
-/** To tryb uprawnień definicji agenta. */
-type DefinitionPermissionMode = "default" | "plan" | "acceptEdits" | "bypassPermissions" | "dontAsk";
+/**
+ * To tryb uprawnień definicji agenta. Tryb `bubble` przekazuje każdą decyzję wymagającą pytania do sesji
+ * nadrzędnej zamiast pytać Operatora bezpośrednio (tryb podagentów, por. `permissions/modes.ts`).
+ */
+type DefinitionPermissionMode = "default" | "plan" | "acceptEdits" | "bypassPermissions" | "dontAsk" | "bubble";
 
 /** Definicja agenta wykrywana w katalogach `.danaco/agents`; opisuje nazwę, model, narzędzia, uprawnienia oraz treść. */
 interface AgentDefinition {

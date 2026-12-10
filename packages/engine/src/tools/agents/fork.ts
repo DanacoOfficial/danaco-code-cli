@@ -24,8 +24,11 @@ interface ForkContext {
   parentPermissionMode?: DefinitionPermissionMode;
 }
 
-/** To porządek trybów uprawnień od najniższego do najwyższego, służący do ograniczania trybu dziecka. */
-const PERMISSION_RANK: readonly DefinitionPermissionMode[] = ["plan", "default", "acceptEdits", "dontAsk", "bypassPermissions"];
+/**
+ * To porządek trybów uprawnień od najniższego do najwyższego, służący do ograniczania trybu dziecka.
+ * Tryb `bubble` nie rozstrzyga niczego sam (decyzje przechodzą do sesji nadrzędnej), dlatego stoi poniżej `default`.
+ */
+const PERMISSION_RANK: readonly DefinitionPermissionMode[] = ["plan", "bubble", "default", "acceptEdits", "dontAsk", "bypassPermissions"];
 
 /**
  * Ustala rodzaj dziecka na podstawie znacznika forka.
