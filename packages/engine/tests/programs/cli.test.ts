@@ -180,6 +180,14 @@ describe("mcp reset-project-choices and serve", () => {
   test("an unknown subcommand fails", () => {
     expect(runMcpCommand(["frobnicate"], makeDeps({}).deps).code).toBe(1);
   });
+
+  test("help and a missing subcommand print the usage with code 0", () => {
+    for (const argv of [["--help"], ["-h"], ["help"], []]) {
+      const result = runMcpCommand(argv, makeDeps({}).deps);
+      expect(result.code).toBe(0);
+      expect(result.lines[0]).toBe("Użycie: danaco-code mcp <podkomenda> [argumenty]");
+    }
+  });
 });
 
 describe("argument parsing and scope paths", () => {

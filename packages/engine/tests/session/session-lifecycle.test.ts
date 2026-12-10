@@ -142,7 +142,7 @@ test("a terminal session continues an interrupted turn with its model, rewinds c
   const rewound = messageTexts(bodyEndingWith("user: after the rewind"));
 
   expect(terminal.code).toBe(0);
-  expect(text).toContain("Session " + main);
+  expect(text).toContain("Sesja " + main);
   expect(continued["model"]).toBe(SONNET);
   expect(JSON.stringify(continued["messages"])).not.toContain(INTERRUPTED);
   expect(transcriptOf(main).filter((row) => row["subtype"] === "session_resumed").map((row) => row["interruption"])).toEqual(["none", "none", "interrupted_turn"]);

@@ -200,7 +200,7 @@ function commandList(deps: McpCliDeps): McpCommandResult {
     const outcome = byName.get(server.name)?.outcome ?? "load";
     return `${server.name}\t${server.scope}\t${server.spec.kind}\t${outcome}`;
   });
-  if (lines.length === 0) lines.push("No MCP servers are configured.");
+  if (lines.length === 0) lines.push("Brak skonfigurowanych serwerów MCP.");
   for (const issue of discovery.errors) lines.push(`! ${issue.name} (${issue.scope}): ${issue.message}`);
   return { code: 0, lines, data: { results: report.results, errors: discovery.errors } };
 }
@@ -236,6 +236,25 @@ function fail(message: string): McpCommandResult {
   return { code: 1, lines: [message] };
 }
 
+/** Opis użycia polecenia `danaco-code mcp`. */
+const MCP_USAGE: readonly string[] = [
+  "Użycie: danaco-code mcp <podkomenda> [argumenty]",
+  "",
+  "Podkomendy:",
+  "  add <nazwa> <polecenie|adres> [argumenty]  dodaje serwer (--scope local|project|user, --type stdio|http|sse|ws, --env K=V, --header \"N: W\")",
+  "  add-json <nazwa> <JSON>                    dodaje serwer z opisu JSON",
+  "  remove <nazwa>                             usuwa serwer z zakresu (--scope)",
+  "  list                                       wypisuje serwery wraz z zakresem, rodzajem i stanem",
+  "  get <nazwa>                                pokazuje szczegóły serwera",
+  "  reset-project-choices                      kasuje decyzje o serwerach z pliku .mcp.json projektu",
+  "  login <nazwa>                              logowanie OAuth do serwera sieciowego",
+  "  logout <nazwa>                             usuwa poświadczenie OAuth serwera",
+  "  serve                                      udostępnia narzędzia Danaco Code jako serwer MCP (stdio)",
+];
+
+/** Ten zbiór zawiera argumenty, które wywołują opis użycia polecenia `mcp`. */
+const HELP_ARGUMENTS: ReadonlySet<string> = new Set(["--help", "-h", "help"]);
+
 /**
  * Rozdziela polecenie na obsługę pojedynczego podpolecenia zarządzania serwerami programowymi i zwraca
  * jego wynik; nieznane podpolecenie zwraca wynik błędu.
@@ -246,6 +265,7 @@ function fail(message: string): McpCommandResult {
  */
 function runMcpCommand(argv: string[], deps: McpCliDeps): McpCommandResult {
   const [sub, ...rest] = argv;
+  if (sub === undefined || HELP_ARGUMENTS.has(sub)) return { code: 0, lines: [...MCP_USAGE] };
   const parsed = parseArgs(rest);
   switch (sub) {
     case "add":
@@ -263,7 +283,7 @@ function runMcpCommand(argv: string[], deps: McpCliDeps): McpCommandResult {
     case "serve":
       return commandServe(deps);
     default:
-      return fail(`mcp: unknown subcommand ${JSON.stringify(sub ?? "")}`);
+      return fail(`mcp: nieznana podkomenda ${JSON.stringify(sub)}. Wykaz podkomend: danaco-code mcp --help.`);
   }
 }
 

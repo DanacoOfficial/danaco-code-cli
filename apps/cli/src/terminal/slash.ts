@@ -75,6 +75,14 @@ interface SlashHost {
   sessions?: SessionSwitcher;
   /** Pytanie tak/nie w terminalu; bez niego polecenia wymagające potwierdzenia wykonują się od razu. */
   confirm?(question: string): Promise<boolean>;
+  /** Licznik sesji terminala: koszt odpowiedzi modelu w dolarach i liczba tur modelu od startu sesji. */
+  ledger?: SessionLedger;
+}
+
+/** Ten opis zawiera licznik sesji terminala aktualizowany po każdej odpowiedzi modelu i każdej zakończonej wiadomości. */
+interface SessionLedger {
+  costUsd: number;
+  turns: number;
 }
 
 type SessionEffect = Extract<CommandEffect, { kind: "resume" | "fork" | "branch" | "rewind" | "rename" }>;
@@ -111,8 +119,8 @@ function snapshot(host: SlashHost): CommandContext {
     mcpServersConfigured,
     skillsManaged: host.engine.skills.map((name) => ({ name })),
     models: [],
-    costUsd: 0,
-    turns: 0,
+    costUsd: host.ledger?.costUsd ?? 0,
+    turns: host.ledger?.turns ?? 0,
     contextTokens: report.usedTokens,
     contextLimit: report.contextWindow,
     context: contextSnapshot(report),
@@ -241,7 +249,7 @@ async function runSlash(host: SlashHost, line: string): Promise<SlashOutcome | u
 }
 
 export { runSlash, snapshot };
-export type { SlashHost, SlashOutcome, SlashRegistry };
+export type { SessionLedger, SlashHost, SlashOutcome, SlashRegistry };
 
 // Copyright (c) 2026 Danaco Official | Danaco Holding Group Sp. z o.o. All rights reserved.
 // Use is subject to license terms: see the LICENSE file or https://www.danaco-group.pl

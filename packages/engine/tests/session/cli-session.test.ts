@@ -78,7 +78,7 @@ describe("session runner", () => {
     const id = sessionIds(sandbox)[0] ?? "";
 
     expect(run.code).toBe(0);
-    expect(text).toContain("Session " + id);
+    expect(text).toContain("Sesja " + id);
     expect(text).toContain("reply 1");
   }, 60_000);
 });
@@ -282,7 +282,7 @@ describe("flags", () => {
     const run = await runTerminal(sandbox, ["--resume", id], ["next question", "/exit"]);
 
     expect(run.code).toBe(0);
-    expect(screen(run.stdout)).toContain("Session " + id);
+    expect(screen(run.stdout)).toContain("Sesja " + id);
     expect(sessionIds(sandbox)).toEqual([id]);
     expect(messageTexts(sandbox.gateway.bodies[1] ?? {})).toEqual(["user: first question", "assistant: reply 1", "user: next question"]);
   }, 60_000);

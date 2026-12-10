@@ -23,6 +23,7 @@ type OutputFormat = "text" | "json" | "stream-json";
 /** Ten opis zawiera argumenty wiersza poleceń po odczycie. */
 interface CliOptions {
   version: boolean;
+  help: boolean;
   print: boolean;
   prompt: string | undefined;
   model: string | undefined;
@@ -43,6 +44,8 @@ interface CliOptions {
   replyOnResume: boolean;
   noSessionPersistence: boolean;
   appendSystemPrompt: string | undefined;
+  systemPrompt: string | undefined;
+  dangerouslySkipPermissions: boolean;
   managedSettings: string | undefined;
   settings: string | undefined;
   addDirs: string[];
@@ -53,6 +56,8 @@ interface CliOptions {
   style: string | undefined;
   socket: string | undefined;
   attachServe: boolean;
+  /** Pole zawiera flagi, których parser nie zna, w kolejności wystąpienia. */
+  unknown: string[];
 }
 
 type ListKey = "addDirs" | "allowedTools" | "disallowedTools";
@@ -79,6 +84,7 @@ const VALUE_FLAGS: Record<string, keyof CliOptions> = {
   "--resume-session-at": "resumeSessionAt",
   "--resume-drops-turn": "resumeDropsTurn",
   "--append-system-prompt": "appendSystemPrompt",
+  "--system-prompt": "systemPrompt",
   "--managed-settings": "managedSettings",
   "--settings": "settings",
   "--mcp-config": "mcpConfig",
@@ -114,6 +120,9 @@ const ACCEPTED_BOOLEAN_FLAGS: ReadonlySet<string> = new Set([
 const BOOLEAN_FLAGS: Record<string, keyof CliOptions> = {
   "--version": "version",
   "-v": "version",
+  "--help": "help",
+  "-h": "help",
+  "--dangerously-skip-permissions": "dangerouslySkipPermissions",
   "--verbose": "verbose",
   "--include-partial-messages": "includePartialMessages",
   "--replay-user-messages": "replayUserMessages",
@@ -148,6 +157,7 @@ const SESSION_FLAGS: ReadonlySet<string> = new Set([
 function emptyOptions(): CliOptions {
   return {
     version: false,
+    help: false,
     print: false,
     prompt: undefined,
     model: undefined,
@@ -167,6 +177,8 @@ function emptyOptions(): CliOptions {
     replyOnResume: false,
     noSessionPersistence: false,
     appendSystemPrompt: undefined,
+    systemPrompt: undefined,
+    dangerouslySkipPermissions: false,
     managedSettings: undefined,
     settings: undefined,
     addDirs: [],
@@ -177,6 +189,7 @@ function emptyOptions(): CliOptions {
     style: undefined,
     socket: undefined,
     attachServe: false,
+    unknown: [],
   };
 }
 
@@ -269,7 +282,9 @@ function readArgument(options: CliOptions, rest: string[], argv: readonly string
   }
   if (booleanKey) assign(options, booleanKey, true);
   else if (ACCEPTED_VALUE_FLAGS.has(name)) return inline === undefined ? index + 1 : index;
-  else if (!ACCEPTED_BOOLEAN_FLAGS.has(arg) && !arg.startsWith("-")) rest.push(arg);
+  else if (ACCEPTED_BOOLEAN_FLAGS.has(arg)) return index;
+  else if (arg.startsWith("-") && arg.length > 1) options.unknown.push(name);
+  else rest.push(arg);
   return index;
 }
 
@@ -392,10 +407,9 @@ function usesServiceFlags(options: CliOptions): boolean {
     options.outputFormat !== undefined ||
     options.includePartialMessages ||
     options.replayUserMessages ||
-    options.permissionMode !== undefined ||
-    options.maxTurns !== undefined ||
     options.attachServe ||
-    options.verbose
+    // Tryb uprawnień, limit tur i szczegółowy dziennik bez trybu wydruku dotyczą sesji interaktywnej w terminalu.
+    (options.print && (options.permissionMode !== undefined || options.maxTurns !== undefined || options.verbose))
   );
 }
 
@@ -408,7 +422,11 @@ function usesServiceFlags(options: CliOptions): boolean {
 function permissionFlags(options: CliOptions): PermissionFlags {
   return {
     cli: {
-      ...(options.permissionMode !== undefined ? { mode: options.permissionMode } : {}),
+      ...(options.permissionMode !== undefined
+        ? { mode: options.permissionMode }
+        : options.dangerouslySkipPermissions
+          ? { mode: "bypassPermissions" }
+          : {}),
       ...(options.allowedTools.length > 0 ? { allow: options.allowedTools } : {}),
       ...(options.disallowedTools.length > 0 ? { deny: options.disallowedTools } : {}),
     },

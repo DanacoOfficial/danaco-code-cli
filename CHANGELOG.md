@@ -35,6 +35,21 @@ Format według [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/), w
 - `SECURITY.md` opisuje bieżącą konfigurację bezpieczeństwa organizacji GitHub „Danaco — repozytoria publiczne”: Dependabot (alerty i aktualizacje
   zabezpieczeń), skanowanie sekretów z push protection i prywatne zgłaszanie podatności włączone; CodeQL i GitHub Actions wyłączone.
 
+### Fixed
+
+- Tryb terminala i wydruku odczytuje flagi parserem wspólnym z trybem usługi: flagi (`--add-dir`, `--allowedTools`, `--settings` i inne) nie trafiają już
+  do treści wiadomości, a nieznana opcja kończy program kodem 2 z komunikatem zamiast wysyłki do modelu.
+- `--permission-mode`, `--max-turns` i `--verbose` bez `-p` otwierają sesję interaktywną zamiast wysyłać do modelu pustą wiadomość.
+- `/cost`, `/recap` i `/usage` w terminalu pokazują rzeczywisty koszt i liczbę tur sesji.
+- `danaco-code mcp --help`, `mcp` bez podkomendy oraz `login`, `logout` i `status` z `--help` wypisują opis użycia z kodem 0.
+- Komunikaty sesji terminala, wykazu serwerów MCP i błędu podkomendy `mcp` są po polsku; opis `/reload-plugins` ma poprawną formę.
+
+### Added
+
+- Flagi `--dangerously-skip-permissions` (tryb `bypassPermissions`) i `--system-prompt`; `--append-system-prompt` i `--max-turns` działają także
+  w sesji interaktywnej i trybie wydruku.
+- `danaco-code --help` wymienia flagi sesji, uprawnień, katalogów, ustawień i trybu wydruku.
+
 ### Removed
 
 - Workflowy GitHub Actions i konfiguracja Dependabot: weryfikacja jest wyłącznie lokalna.

@@ -43,6 +43,13 @@ const LOGIN_USAGE = [
   "        danaco-code status                 użytkownik, plan i źródło poświadczenia",
 ];
 
+/** Funkcja wypisuje opis użycia na wyjście standardowe, gdy argumenty to wyłącznie prośba o pomoc, i zwraca wtedy prawdę. */
+function printedHelp(args: readonly string[], deps: LoginCommandDeps): boolean {
+  if (args.length !== 1 || !["--help", "-h"].includes(args[0] ?? "")) return false;
+  for (const line of LOGIN_USAGE) deps.out(line);
+  return true;
+}
+
 /** Stała zawiera opisy źródeł poświadczenia wypisywane przez polecenie status. */
 const SOURCE_LABELS: Readonly<Record<UserCredentialSource, string>> = {
   "access-key-env": "klucz dostępu ze zmiennej DANACO_CODE_CLI_ACCESS_KEY",
@@ -88,6 +95,7 @@ function describeUser(user: UserProfile | null): string {
  * @returns Kod wyjścia: 0 po zalogowaniu, 1 po błędzie, 2 przy błędnym użyciu.
  */
 async function runLogin(args: readonly string[], deps: LoginCommandDeps): Promise<number> {
+  if (printedHelp(args, deps)) return 0;
   const noBrowser = args.includes("--no-browser");
   const unknown = args.filter((value) => value !== "--no-browser");
   if (unknown.length > 0) {
@@ -131,6 +139,7 @@ async function runLogin(args: readonly string[], deps: LoginCommandDeps): Promis
  * @returns Kod wyjścia: 0 po wylogowaniu, 1 po błędzie, 2 przy błędnym użyciu.
  */
 async function runLogout(args: readonly string[], deps: LoginCommandDeps): Promise<number> {
+  if (printedHelp(args, deps)) return 0;
   if (args.length > 0) {
     for (const line of LOGIN_USAGE) deps.err(line);
     return 2;
@@ -161,6 +170,7 @@ async function runLogout(args: readonly string[], deps: LoginCommandDeps): Promi
  * @returns Kod wyjścia: 0, gdy poświadczenie istnieje, 1, gdy go brak, 2 przy błędnym użyciu.
  */
 async function runStatus(args: readonly string[], deps: LoginCommandDeps): Promise<number> {
+  if (printedHelp(args, deps)) return 0;
   if (args.length > 0) {
     for (const line of LOGIN_USAGE) deps.err(line);
     return 2;
