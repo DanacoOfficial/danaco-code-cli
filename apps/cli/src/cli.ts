@@ -54,6 +54,7 @@ import { runSetupToken } from "@danaco-code-cli/engine/auth/setup-token-command.
 import { runDoctor } from "@danaco-code-cli/engine/doctor/doctor-command.ts";
 import { runTemplatesCommand } from "@danaco-code-cli/engine/agents/templates-command.ts";
 import { runTokensCommand } from "@danaco-code-cli/engine/api/tokens-command.ts";
+import { runPaletteCommand } from "@danaco-code-cli/engine/skills/palette.ts";
 import { createApiSession } from "@danaco-code-cli/engine/api/session.ts";
 import { createClient } from "@danaco-code-cli/sdk/client.ts";
 import { readSectorKeys } from "@danaco-code-cli/sdk/keys.ts";
@@ -646,6 +647,7 @@ async function main(rawArgv: string[], baseEnv: EnvSource): Promise<number> {
   if (doctor !== undefined) return doctor;
   const templates = templatesMode(pluginArgv, env);
   if (templates !== undefined) return templates;
+  if (pluginArgv[0] === "palette") return runPaletteCommand(pluginArgv.slice(1), { out: (line) => process.stdout.write(line + "\n"), err: (line) => process.stderr.write(line + "\n") });
   const tokens = await tokensMode(pluginArgv, env);
   if (tokens !== undefined) return tokens;
   const accessKey = await accessKeyMode(pluginArgv, env);

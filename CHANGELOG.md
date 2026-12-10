@@ -34,6 +34,7 @@ Format według [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/), w
 - Format specyfikacji testu przeglądarki (`src/browser-test/spec.ts`): front matter, tytuł, kroki, kryteria Must i Must not, znacznik `{run}`, błędy i ostrzeżenia, wczytywanie katalogu `.danaco-test/specs` (`docs/browser-test-spec.md`).
 - Konfiguracja testów przeglądarki (`src/browser-test/rc.ts`): odczyt `.danaco-testrc`, adres bazowy, dozwolone adresy i rozpoznanie hosta lokalnego (`docs/browser-test-rc.md`).
 - Zapisany stan logowania testów przeglądarki (`src/browser-test/auth-state.ts`): kontrola kształtu, zawężenie do hosta lokalnego, prywatny zapis bez dowiązań, przypisanie do projektu (`docs/browser-test-auth-state.md`).
+- Polecenie `danaco-code palette "#hex,..." [--mode] [--surface] [--pairs] [--ordinal]`: walidator palet wykresów (pasmo L i chroma w OKLCH, separacja protan/deutan/tritan i widzenie normalne w OKLab, kontrast WCAG, rampa porządkowa).
 - Kontrola wywołań narzędzi przeglądarki w testach E2E (`src/browser-test/vet.ts`): sekrety, klawisze, pliki przebiegów i dozwolone adresy (`docs/browser-test-vet.md`).
 - SDK: opcja `hooks` (hooki w procesie klienta, żądanie `hook_callback`, rejestracja w `initialize`; `docs/agent-sdk.md`).
 - Szablony agentów (`src/agents/templates.ts`): dokument z sekcjami agent.md, environment.yaml i session.yaml, katalogi `DANACO_CODE_CLI_AGENT_TEMPLATES_DIRS`,
