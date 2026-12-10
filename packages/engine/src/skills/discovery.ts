@@ -10,7 +10,8 @@
 // License:          see the LICENSE file or https://www.danaco-group.pl
 
 import { homedir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { readGroup } from "@danaco-code-cli/config/index.ts";
 import { resolvePlatformPaths } from "@danaco-code-cli/config/platform.ts";
 import type { EnvSource } from "@danaco-code-cli/config/index.ts";
@@ -105,7 +106,12 @@ function skillDirectoriesFromEnv(cwd: string, env: EnvSource, pluginSource?: Plu
   });
 }
 
-export { discoverSkillDirectories, skillDirectoriesFromEnv, expandHome };
+/** Katalog umiejętności wbudowanych w produkt (`skills/builtin`); ma najniższe pierwszeństwo, więc umiejętność projektu albo użytkownika o tej samej nazwie go zastępuje. */
+function bundledSkillsDirectory(): string {
+  return join(dirname(fileURLToPath(import.meta.url)), "builtin");
+}
+
+export { bundledSkillsDirectory, discoverSkillDirectories, skillDirectoriesFromEnv, expandHome };
 export type { DiscoveryOptions, PluginSkillSource };
 
 // Copyright (c) 2026 Danaco Official | Danaco Holding Group Sp. z o.o. All rights reserved.

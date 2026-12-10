@@ -105,6 +105,7 @@ import {
   skillTool,
   SKILLS,
   skillDirectoriesFromEnv,
+  bundledSkillsDirectory,
   resolveOverrides,
   catalogTools,
 } from "../skills/index.ts";
@@ -500,7 +501,7 @@ async function createEngine(options: EngineOptions): Promise<Engine> {
   const skillOverrides = resolveOverrides(undefined, skillValues.DISABLED);
   const CATALOG_SKILL_TOOLS = ["Skill", "ListSkills", "SearchSkills", "SuggestSkills", "ProposeSkills"];
   const buildSkillTools = () => {
-    const discovered = loadSkills(skillDirectoriesFromEnv(options.cwd, options.env, pluginSkillSource), skillValues.DESCRIPTION_LIMIT);
+    const discovered = loadSkills([...skillDirectoriesFromEnv(options.cwd, options.env, pluginSkillSource), bundledSkillsDirectory()], skillValues.DESCRIPTION_LIMIT);
     if (discovered.length > 0) registry.register(skillTool(discovered, { overrides: skillOverrides }));
     for (const tool of catalogTools(discovered, skillOverrides)) registry.register(tool);
     return discovered;
