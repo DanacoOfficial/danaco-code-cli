@@ -55,6 +55,7 @@ function skillEntries(root: string): { root: string; entries: string[] } {
 function loadSkills(directories: readonly string[], descriptionLimit = 1024): Skill[] {
   const skills = new Map<string, Skill>();
   for (const listed of directories) {
+    if (listed === "") continue;
     if (!isDirectory(listed)) continue;
     const { root, entries } = skillEntries(listed);
     for (const entry of entries) {
