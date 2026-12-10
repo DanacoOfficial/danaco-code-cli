@@ -199,6 +199,21 @@ const tasks: Command = {
   run: (args) => runTasks(args),
 };
 
+/** Polecenie promptowe uruchamiające synchronizację projektu projektowego przez wbudowany skill design-sync. */
+const designSync: Command = {
+  name: "design-sync",
+  aliases: [],
+  description: "Synchronizuje bibliotekę komponentów projektu z projektem projektowym według skilla design-sync.",
+  argumentHint: "[ścieżka lub opis zakresu]",
+  kind: "prompt",
+  run: (args) => ({
+    text:
+      "Użyj skilla design-sync i wykonaj synchronizację biblioteki komponentów tego projektu z projektem projektowym. " +
+      "Skrypty skilla leżą w jego katalogu scripts/. Postępuj według instrukcji skilla krok po kroku." +
+      (args.trim() === "" ? "" : " Zakres: " + args.trim() + "."),
+  }),
+};
+
 /** To polecenie otwierające widok agentów działających w tle. */
 const agents: Command = {
   name: "agents",
@@ -215,7 +230,7 @@ const agents: Command = {
  * @returns Lista definicji poleceń uzupełniających obejmujących ustawienia sesji, katalogi robocze, zapis i kopiowanie rozmowy, polecenie init oraz widoki zadań i agentów.
  */
 function extraCommands(): Command[] {
-  return [recap, effort, autocompact, theme, rename, addDir, cd, exportCommand, copy, init, tasks, agents];
+  return [recap, effort, autocompact, theme, rename, addDir, cd, exportCommand, copy, init, tasks, agents, designSync];
 }
 
 export { extraCommands };
