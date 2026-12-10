@@ -17,7 +17,14 @@ Format według [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/), w
 
 ## [Unreleased]
 
+### Added
+
+- Pakiet `packages/i18n`: katalogi komunikatów `en` (domyślny) i `pl`, wybór języka przez `DANACO_CODE_CLI_LANGUAGE`, ustawienie `language`, `LC_ALL`, `LC_MESSAGES` i `LANG`,
+  odmiany liczby mnogiej według `Intl.PluralRules` oraz rozpoznawanie odpowiedzi tak/nie (`docs/i18n.md`).
+
 ### Changed
+
+- Nazwy ustawień w `danaco.settings.json` przechodzą na wielkie litery, więc `{ "language": "pl" }` daje `DANACO_CODE_CLI_LANGUAGE=pl`.
 
 - Repozytorium ma układ monorepo profilu `wieloskladnikowy`: Code CLI w `packages/` (`engine`, `sdk`, `config`, `crypto`, `shared`), aplikacja CLI w `apps/cli`,
   budowa w `tools/build`, testy przekrojowe w `tests/integration` i `tests/e2e`. Importy między pakietami mają postać `@danaco-code-cli/<pakiet>/<plik>`.

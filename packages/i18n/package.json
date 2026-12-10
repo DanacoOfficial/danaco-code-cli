@@ -1,0 +1,11 @@
+{
+  "name": "@danaco-code-cli/i18n",
+  "version": "1.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Komunikaty produktu jako klucze z katalogami en i pl oraz wybór języka.",
+  "license": "SEE LICENSE IN ../../LICENSE",
+  "exports": {
+    "./*": "./src/*"
+  }
+}

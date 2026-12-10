@@ -1,0 +1,8 @@
+{
+  "answer.no_hint": "[y/N]",
+  "answer.yes_hint": "[Y/n]",
+  "common.cancelled": "Cancelled.",
+  "common.error": "Error: {message}",
+  "files.count#one": "{count} file",
+  "files.count#other": "{count} files"
+}

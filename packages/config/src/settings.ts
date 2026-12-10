@@ -28,23 +28,27 @@ function asText(value: unknown): string | undefined {
   return String(value);
 }
 
-/** Klucz z przedrostkiem `DANACO_` jest nazwą pełną; obiekt zagnieżdżony jest grupą zmiennych. */
+/**
+ * Klucz z przedrostkiem `DANACO_` jest nazwą pełną; obiekt zagnieżdżony jest grupą zmiennych. Nazwa grupy
+ * i składowej przechodzi na wielkie litery, więc ustawienie `language` odpowiada zmiennej `DANACO_CODE_CLI_LANGUAGE`.
+ */
 function expandEntry(key: string, value: unknown, into: Record<string, string>): void {
   if (key.startsWith("DANACO_")) {
     const text = asText(value);
     if (text !== undefined) into[key] = text;
     return;
   }
+  const group = key.toUpperCase();
   if (value !== null && typeof value === "object" && !Array.isArray(value)) {
-    into[headName(key)] = "1";
+    into[headName(group)] = "1";
     for (const [member, inner] of Object.entries(value as Record<string, unknown>)) {
       const text = asText(inner);
-      if (text !== undefined) into[memberName(key, member)] = text;
+      if (text !== undefined) into[memberName(group, member.toUpperCase())] = text;
     }
     return;
   }
   const text = asText(value);
-  if (text !== undefined) into[headName(key)] = text;
+  if (text !== undefined) into[headName(group)] = text;
 }
 
 /** Spłaszcza zagnieżdżone ustawienia do odwzorowania nazw zmiennych na wartości tekstowe. */

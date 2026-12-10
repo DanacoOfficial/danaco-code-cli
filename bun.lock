@@ -54,6 +54,10 @@
         "tesseract.js": "7.0.0",
       },
     },
+    "packages/i18n": {
+      "name": "@danaco-code-cli/i18n",
+      "version": "1.1.0",
+    },
     "packages/protocol": {
       "name": "@danaco-code-cli/protocol",
       "version": "1.1.0",
@@ -81,6 +85,8 @@
     "@danaco-code-cli/desktop": ["@danaco-code-cli/desktop@workspace:apps/desktop"],
 
     "@danaco-code-cli/engine": ["@danaco-code-cli/engine@workspace:packages/engine"],
+
+    "@danaco-code-cli/i18n": ["@danaco-code-cli/i18n@workspace:packages/i18n"],
 
     "@danaco-code-cli/protocol": ["@danaco-code-cli/protocol@workspace:packages/protocol"],
 

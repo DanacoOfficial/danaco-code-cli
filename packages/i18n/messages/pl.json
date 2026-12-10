@@ -1,0 +1,10 @@
+{
+  "answer.no_hint": "[t/N]",
+  "answer.yes_hint": "[T/n]",
+  "common.cancelled": "Anulowano.",
+  "common.error": "Błąd: {message}",
+  "files.count#few": "{count} pliki",
+  "files.count#many": "{count} plików",
+  "files.count#one": "{count} plik",
+  "files.count#other": "{count} pliku"
+}
