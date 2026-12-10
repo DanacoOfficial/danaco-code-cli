@@ -147,6 +147,32 @@ test("most MCP kieruje mcp_message do serwera w procesie klienta", async () => {
   expect(body.unknown.error).toContain("Unknown SDK MCP server none");
 });
 
+test("hooki klienta trafiają do initialize, a hook_callback wywołuje funkcję z danymi zdarzenia", async () => {
+  const seen: unknown[] = [];
+  const hooks = {
+    PreToolUse: [
+      {
+        matcher: "Bash",
+        timeout: 5,
+        hooks: [
+          (input: Record<string, unknown>, toolUseID: string | undefined) => {
+            seen.push({ input, toolUseID });
+            return { decision: "block", reason: "nie" };
+          },
+          () => undefined,
+        ],
+      },
+    ],
+  };
+  const rows = await collect(query({ prompt: "x", options: { pathToExecutable: FAKE, env: { FAKE_MODE: "hook" }, hooks } }));
+  const body = JSON.parse(text(rows)) as { wire: { PreToolUse: Array<{ matcher: string; timeout: number; hookCallbackIds: string[] }> }; first: unknown; second: unknown; unknown: { error: string } };
+  expect(body.wire.PreToolUse[0]).toEqual({ matcher: "Bash", timeout: 5, hookCallbackIds: ["hook_1", "hook_2"] });
+  expect(body.first).toEqual({ decision: "block", reason: "nie" });
+  expect(body.second).toEqual({});
+  expect(body.unknown.error).toContain("Unknown hook callback hook_99");
+  expect(seen).toEqual([{ input: { hook_event_name: "PreToolUse", tool_name: "Bash" }, toolUseID: "tu-9" }]);
+});
+
 test("wejście strumieniowe: kilka wiadomości, jedno zamknięcie po ostatnim wyniku", async () => {
   async function* prompts(): AsyncGenerator<SdkUserMessage> {
     yield { type: "user", message: { role: "user", content: "pierwsza" } };

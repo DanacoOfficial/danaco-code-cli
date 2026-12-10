@@ -13,7 +13,7 @@ export { query } from "./query.ts";
 export type { Query, SdkMessage, SdkUserMessage } from "./query.ts";
 export { createSdkMcpServer, tool } from "./mcp.ts";
 export type { CallToolResult, SdkMcpServer, SdkMcpToolDefinition, ToolCallExtra, ToolContent, ToolInputSchema } from "./mcp.ts";
-export type { CanUseTool, CanUseToolContext, ExternalMcpServer, PermissionMode, PermissionResult, QueryOptions, SettingSource } from "./options.ts";
+export type { CanUseTool, CanUseToolContext, ExternalMcpServer, HookCallback, HookContext, HookMatcher, HookOutput, PermissionMode, PermissionResult, QueryOptions, SettingSource } from "./options.ts";
 
 // Copyright (c) 2026 Danaco Official | Danaco Holding Group Sp. z o.o. All rights reserved.
 // Use is subject to license terms: see the LICENSE file or https://www.danaco-group.pl
