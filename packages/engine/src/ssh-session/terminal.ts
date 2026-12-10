@@ -150,10 +150,10 @@ class TerminalSession {
       this.#channel.send(JSON.stringify({ type: "control_response", response: { subtype: "success", request_id: id, response: result } }));
     };
     if (subtype === "can_use_tool") {
-      const target = typeof body["blocked_path"] === "string" ? ` on ${body["blocked_path"]}` : "";
+      const target = typeof body["blocked_path"] === "string" ? ` dla ${body["blocked_path"]}` : "";
       const why = typeof body["decision_reason"] === "string" && body["decision_reason"] !== "" ? ` (${body["decision_reason"]})` : "";
-      const answer = await this.#io.prompt(`Allow ${String(body["tool_name"])}${target}${why}? [y/N] `);
-      if (answer !== undefined && answer.trim().toLowerCase().startsWith("y")) respond({ behavior: "allow", updatedInput: body["input"] ?? {} });
+      const answer = await this.#io.prompt(`Zezwolić na ${String(body["tool_name"])}${target}${why}? [t/N] `);
+      if (answer !== undefined && /^[ty]/.test(answer.trim().toLowerCase())) respond({ behavior: "allow", updatedInput: body["input"] ?? {} });
       else respond({ behavior: "deny", message: "Declined by the operator." });
     } else if (subtype === "elicitation") respond({ action: "cancel" });
     else if (subtype === "hook_callback") respond({});

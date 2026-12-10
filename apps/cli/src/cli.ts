@@ -324,15 +324,20 @@ interface PermissionLog {
   toolUseId(): string;
 }
 
+/** Odpowiedź twierdząca na pytanie tak/nie w terminalu: „t” (tak) albo „y” (yes), bez względu na wielkość liter. */
+function isYes(answer: string): boolean {
+  return /^[ty]/.test(answer.trim().toLowerCase());
+}
+
 /** Pytanie i odpowiedź trafiają do transkryptu: pytanie bez odpowiedzi wycofuje wznowienie sesji. */
 async function askOperator(request: PermissionRequest, reason: string | undefined, ask: (question: string) => Promise<string>, log: PermissionLog | undefined): Promise<boolean> {
   const pending = { requestId: randomUUID(), toolUseId: log?.toolUseId() ?? "", tool: request.tool };
   log?.record(permissionEntry(pending, "asked"));
-  const target = request.target ? ` on ${request.target}` : "";
+  const target = request.target ? ` dla ${request.target}` : "";
   const why = reason ? ` (${reason})` : "";
-  const answer = await ask(`Allow ${request.tool}${target}${why}? [y/N] `);
+  const answer = await ask(`Zezwolić na ${request.tool}${target}${why}? [t/N] `);
   log?.record(permissionEntry(pending, "answered"));
-  return answer.trim().toLowerCase().startsWith("y");
+  return isYes(answer);
 }
 
 /**
@@ -578,15 +583,15 @@ function planLaunch(options: CliOptions, env: EnvSource, cwd: string, terminal: 
 
 /** Wykaz sesji katalogu roboczego z pytaniem o numer; brak wyboru kończy program kodem 0. */
 async function pickSession(plan: Extract<LaunchPlan, { kind: "pick" }>, ask: (question: string) => Promise<string>): Promise<SessionLaunch | number> {
-  process.stdout.write("Sessions of this directory:\n");
+  process.stdout.write("Sesje tego katalogu:\n");
   plan.sessions.forEach((session, index) => {
     const when = new Date(session.lastActivity || session.modified).toISOString();
     process.stdout.write(`${String(index + 1).padStart(3)}. ${session.sessionId}  ${when}  ${session.title ?? ""}\n`);
   });
-  const answer = (await ask(`Resume which session? [1-${plan.sessions.length}]\n> `)).trim();
+  const answer = (await ask(`Którą sesję wznowić? [1-${plan.sessions.length}]\n> `)).trim();
   const chosen = /^\d+$/.test(answer) ? plan.sessions[Number(answer) - 1] : undefined;
   if (chosen !== undefined) return plan.open(chosen.sessionId);
-  process.stdout.write("No session selected.\n");
+  process.stdout.write("Nie wybrano sesji.\n");
   return 0;
 }
 
@@ -685,7 +690,7 @@ async function main(rawArgv: string[], baseEnv: EnvSource): Promise<number> {
       ? {}
       : {
           ask: terminalAsk(ask),
-          plan: planController(runtime, (text) => ask(text).then((answer) => answer.trim().toLowerCase().startsWith("y")), (mode) => booted?.engine.record({ type: "permission-mode", permissionMode: mode })),
+          plan: planController(runtime, (text) => ask(text).then(isYes), (mode) => booted?.engine.record({ type: "permission-mode", permissionMode: mode })),
         };
     const options = { env: effectiveEnv, cwd, permission, hooks, emit: hookNotices(process.stderr.isTTY === true), onClassifierPort: classifier.bind, ...interaction };
     const pinned = args.options.permissionMode !== undefined || args.options.dangerouslySkipPermissions;
@@ -700,7 +705,7 @@ async function main(rawArgv: string[], baseEnv: EnvSource): Promise<number> {
     attachSession(engine, runtime, pinned, calls);
     if (reader) {
       const terminalOperator = (session: Engine["session"]) => operatorHost({ env: effectiveEnv, cwd, session, permission, emit: options.emit }, "terminal");
-      const confirm = (question: string): Promise<boolean> => reader.question(`${question.trimEnd()}\n> `).then((answer) => answer.trim().toLowerCase().startsWith("y"));
+      const confirm = (question: string): Promise<boolean> => reader.question(`${question.trimEnd()}\n> `).then(isYes);
       const sessions = createSessionSwitcher(effectiveEnv, cwd);
       const slashHost: SlashHost = { engine, registry: createBuiltinRegistry(), version: VERSION, cwd, permissions: runtime, operator: terminalOperator(engine.session), confirm, sessions };
       const open: SessionOpener = async (next) => {

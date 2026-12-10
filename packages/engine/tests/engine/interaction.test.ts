@@ -60,7 +60,7 @@ test("the terminal asks every question in turn and maps option numbers to labels
     { header: "Variant", selected: ["B"] },
     { header: "Checks", selected: ["lint", "types"] },
   ]);
-  expect(asked[0]).toContain("Variant: Which variant?\n  1. A\n  2. B — second\nNumber, or your own answer:");
+  expect(asked[0]).toContain("Variant: Which variant?\n  1. A\n  2. B — second\nNumer albo własna odpowiedź:");
   const typed = await terminalAsk(async () => "none of them")([QUESTIONS[0]!], {} as never);
   expect(typed.answers).toEqual([{ header: "Variant", selected: ["none of them"] }]);
 });

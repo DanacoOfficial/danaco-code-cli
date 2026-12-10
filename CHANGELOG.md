@@ -43,6 +43,8 @@ Format według [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/), w
 - `/cost`, `/recap` i `/usage` w terminalu pokazują rzeczywisty koszt i liczbę tur sesji.
 - `danaco-code mcp --help`, `mcp` bez podkomendy oraz `login`, `logout` i `status` z `--help` wypisują opis użycia z kodem 0.
 - Komunikaty sesji terminala, wykazu serwerów MCP i błędu podkomendy `mcp` są po polsku; opis `/reload-plugins` ma poprawną formę.
+- Pytania o zgodę na narzędzie, wyjście z trybu planu, przewinięcie i wybór sesji (terminal, sesja SSH, sesja w chmurze) są po polsku
+  z podpowiedzią `[t/N]`; odpowiedź twierdząca to „t” albo „y”.
 
 ### Added
 

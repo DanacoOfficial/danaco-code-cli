@@ -134,8 +134,8 @@ async function runCloudTerminal(options: CloudTerminalOptions): Promise<number> 
     if (rendered.text !== "") io.write(rendered.text);
     if (rendered.approval !== undefined) {
       const approval = rendered.approval;
-      const answer = io.ask === undefined ? "n" : await io.ask(`Zezwolić na ${approval.tool}(${approval.summary})? [y/N] `);
-      const allowed = answer.trim().toLowerCase().startsWith("y");
+      const answer = io.ask === undefined ? "n" : await io.ask(`Zezwolić na ${approval.tool}(${approval.summary})? [t/N] `);
+      const allowed = /^[ty]/.test(answer.trim().toLowerCase());
       await api
         .sendApproval(session.id, {
           clientId,

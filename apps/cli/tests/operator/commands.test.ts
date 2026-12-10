@@ -95,7 +95,7 @@ test("the terminal runs an Operator command through the Operator host and report
   const outcome = await runSlash({ ...base, operator: { command: (effect) => (commands.push(effect), accepted) } }, "/queue pause");
   expect(outcome).toEqual({ kind: "text", text: "work-1 PromptQuery.pause" });
   expect(commands).toEqual([{ kind: "operatorTool", tool: "PromptQuery", input: { action: "pause" } }]);
-  expect(await runSlash(base, "/queue pause")).toEqual({ kind: "text", text: "Operator commands are not available in this session." });
+  expect(await runSlash(base, "/queue pause")).toEqual({ kind: "text", text: "Polecenia Operatora są niedostępne w tej sesji." });
 });
 
 test("the Operator host opens the native session of Code CLI and runs commands and window actions with the Operator role", async () => {

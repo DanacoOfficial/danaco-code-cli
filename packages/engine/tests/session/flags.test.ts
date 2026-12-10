@@ -257,7 +257,7 @@ describe("session flags of a running Code CLI", () => {
     expect(screen(chosen.stdout)).toContain("first question");
     expect(messageTexts(sandbox.gateway.bodies[1] ?? {})).toEqual(["user: first question", "assistant: reply 1", "user: next question"]);
     expect(declined.code).toBe(0);
-    expect(screen(declined.stdout)).toContain("No session selected.");
+    expect(screen(declined.stdout)).toContain("Nie wybrano sesji.");
     expect(sessionIds(sandbox)).toEqual([id]);
   }, 60_000);
 

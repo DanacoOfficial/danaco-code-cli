@@ -513,7 +513,7 @@ describe("inSession", () => {
     const text = screen(run.stdout);
 
     expect(run.code).toBe(0);
-    expect(text).toContain("Rewind to turn 2? [y/N]");
+    expect(text).toContain("Przewinąć do tury 2? [t/N]");
     expect(text).toContain("> second question");
     expect(readFileSync(join(sandbox.cwd, "notes.txt"), "utf8")).toBe("original\n");
     expect(messageTexts(sandbox.gateway.bodies[2] ?? {})).toEqual(["user: first question", "assistant: reply 1", "user: third question"]);

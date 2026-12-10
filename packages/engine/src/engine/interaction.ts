@@ -22,7 +22,7 @@ type ClientAnswers = (questions: readonly AskQuestion[]) => Promise<Record<strin
 /** Składa treść pytania wraz z ponumerowanymi wariantami oraz instrukcją udzielenia odpowiedzi. */
 function questionText(question: AskQuestion): string {
   const options = question.options.map((option, index) => "  " + String(index + 1) + ". " + option.label + (option.description === undefined ? "" : " — " + option.description));
-  const how = question.multiSelect ? "Numbers separated by commas, or your own answer" : "Number, or your own answer";
+  const how = question.multiSelect ? "Numery rozdzielone przecinkami albo własna odpowiedź" : "Numer albo własna odpowiedź";
   return [question.header + ": " + question.question, ...options, how + ":", "> "].join("\n");
 }
 
@@ -62,8 +62,8 @@ function clientAsk(answer: ClientAnswers): AskHandler {
 
 /** Składa treść pytania o zatwierdzenie wyjścia z trybu planu wraz z listą dozwolonych poleceń. */
 function approvalText(allowed: readonly AllowedPrompt[]): string {
-  const listed = allowed.length === 0 ? "" : "\nCommands the plan asks to run without asking again:\n" + allowed.map((entry) => "  - " + entry.prompt).join("\n");
-  return "Exit plan mode and carry out the plan?" + listed + "\n[y/N] ";
+  const listed = allowed.length === 0 ? "" : "\nPolecenia, które plan chce wykonywać bez ponownego pytania:\n" + allowed.map((entry) => "  - " + entry.prompt).join("\n");
+  return "Wyjść z trybu planu i wykonać plan?" + listed + "\n[t/N] ";
 }
 
 /**
