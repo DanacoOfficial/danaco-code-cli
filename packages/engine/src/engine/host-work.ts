@@ -39,6 +39,10 @@ interface HostWorks {
   /** Przyjmuje pracę i wraca natychmiast z jej identyfikatorem; `id` nadaje się wyłącznie pracom śledzącym (na przykład `sub-N`). */
   submit(tool: string, run: HostRun, id?: string): string;
   active(): number;
+  /** Prace w toku: identyfikator, narzędzie i czas startu. */
+  list(): Array<{ id: string; tool: string; startedAt: number }>;
+  /** Przerywa pracę w toku; wynik przychodzi zdarzeniem ze stanem `stopped`. `false`, gdy pracy nie ma w toku. */
+  stop(id: string): boolean;
   close(): void;
 }
 
@@ -140,6 +144,15 @@ function createHostWorks(options: HostWorksOptions): HostWorks {
       return work.id;
     },
     active: () => running.size,
+    list: () => [...running.values()].map((work) => ({ id: work.id, tool: work.tool, startedAt: work.startedAt })),
+    stop(id) {
+      const work = running.get(id);
+      if (work === undefined) return false;
+      work.controller.abort();
+      // Praca, która nie reaguje na sygnał, kończy się w kanale od razu; jej późniejszy wynik jest pomijany.
+      finish(work, { text: "Stopped by TaskStop.", isError: true });
+      return true;
+    },
     close() {
       for (const work of running.values()) {
         clearTimeout(work.timer);
