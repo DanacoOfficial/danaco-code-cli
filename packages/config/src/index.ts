@@ -4,7 +4,7 @@
 //
 // Module:           packages/config/src/index.ts
 // Responsibility:   Publiczny interfejs sektora konfiguracji.
-// Dependencies:     moduły env, group, config, settings, models, compat, registry, registry-data.
+// Dependencies:     moduły env, group, config, settings, models, registry, registry-data.
 // Author:           Danaco Official
 // Version:          1.1.0
 // License:          see the LICENSE file or https://www.danaco-group.pl
@@ -14,7 +14,6 @@ export * from "./group.ts";
 export * from "./config.ts";
 export * from "./settings.ts";
 export * from "./models.ts";
-export * from "./compat.ts";
 export * from "./registry.ts";
 export { REGISTRY_ENTRIES } from "./registry-data.ts";
 

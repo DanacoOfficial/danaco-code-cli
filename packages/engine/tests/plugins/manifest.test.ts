@@ -114,12 +114,12 @@ test("isSemver distinguishes valid and invalid versions", () => {
   expect(isSemver("x")).toBe(false);
 });
 
-test("locateManifest tries the canonical, compatible and bare locations", () => {
+test("locateManifest tries the canonical and bare locations only", () => {
   const canonical = memFs({ "/a/.danaco-plugin/plugin.json": "{}" });
-  const compat = memFs({ "/b/.claude-plugin/plugin.json": "{}" });
+  const compat = memFs({ "/b/.other-plugin/plugin.json": "{}" });
   const bare = memFs({ "/c/plugin.json": "{}" });
   expect(locateManifest("/a", canonical)).toEqual({ ok: true, value: "/a/.danaco-plugin/plugin.json" });
-  expect(locateManifest("/b", compat)).toEqual({ ok: true, value: "/b/.claude-plugin/plugin.json" });
+  expect(locateManifest("/b", compat).ok).toBe(false);
   expect(locateManifest("/c", bare)).toEqual({ ok: true, value: "/c/plugin.json" });
   const none = locateManifest("/d", memFs({ "/d/other.txt": "" }));
   expect(none.ok).toBe(false);

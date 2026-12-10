@@ -14,18 +14,6 @@ type VendorVariableClass = "set" | "unset" | "forbid" | "ignore";
 
 /** Nazwy narzucone przez dostawcę Code CLI wraz z klasą z wykazu `code-cli-variables.json`; lista powstaje z wykazu i nie jest edytowana ręcznie. */
 const VENDOR_VARIABLES: ReadonlyMap<string, VendorVariableClass> = new Map<string, VendorVariableClass>([
-  ["ANTHROPIC_API_KEY", "unset"],
-  ["ANTHROPIC_AUTH_TOKEN", "unset"],
-  ["ANTHROPIC_BASE_URL", "set"],
-  ["CLAUDE_AUTOCOMPACT_PCT_OVERRIDE", "ignore"],
-  ["CLAUDE_CODE_AUTO_COMPACT_WINDOW", "set"],
-  ["CLAUDE_CODE_BLOCKING_LIMIT_OVERRIDE", "forbid"],
-  ["CLAUDE_CODE_MAX_CONCURRENT_SUBAGENTS", "set"],
-  ["CLAUDE_CODE_OAUTH_TOKEN", "set"],
-  ["CLAUDE_CODE_SUBAGENT_MODEL", "unset"],
-  ["CLAUDE_CODE_TMPDIR", "set"],
-  ["CLAUDE_PLUGIN_ROOT", "ignore"],
-  ["CLAUDE_PROJECT_DIR", "ignore"],
   ["DANACO_APP_COPY_PASSES", "ignore"],
   ["DANACO_APP_COPY_SETTLE_SECONDS", "ignore"],
   ["DANACO_APP_COPY_WAIT_SECONDS", "ignore"],

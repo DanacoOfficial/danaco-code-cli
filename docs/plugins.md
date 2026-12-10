@@ -26,7 +26,7 @@ Katalog kodu: `src/plugins`.
 
 ## Manifest
 
-Kanonicznym katalogiem manifestu jest `.danaco-plugin/`. Loader przyjmuje również katalog `.claude-plugin/` oraz samodzielny plik `plugin.json` dla zachowania zgodności (`manifest.ts`). Manifest obejmuje następujące pola:
+Kanonicznym katalogiem manifestu jest `.danaco-plugin/`. Loader przyjmuje również samodzielny plik `plugin.json` (`manifest.ts`). Manifest obejmuje następujące pola:
 
 - `name` — pole wymagane.
 - `version` — wersja w formacie semver, wymagana do publikacji.

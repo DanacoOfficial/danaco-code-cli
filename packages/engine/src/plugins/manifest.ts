@@ -75,7 +75,7 @@ const MANIFEST_FILE = "plugin.json";
 /**
  * Nazwy katalogów, w których wyszukiwany jest manifest pluginu, w kolejności preferencji.
  */
-const MANIFEST_DIR_NAMES = [".danaco-plugin", ".claude-plugin"];
+const MANIFEST_DIR_NAMES = [".danaco-plugin"];
 const SEMVER = /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$/;
 
 function isRecord(value: unknown): value is Record<string, unknown> {

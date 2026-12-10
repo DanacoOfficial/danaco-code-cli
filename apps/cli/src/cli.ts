@@ -20,7 +20,7 @@ import type { PermissionRuntime } from "@danaco-code-cli/engine/permissions/cont
 import { lateClassifierPort } from "@danaco-code-cli/engine/engine/classifier-port.ts";
 import { ensureProductDirectories } from "@danaco-code-cli/config/first-run.ts";
 import { resolvePlatformPaths } from "@danaco-code-cli/config/platform.ts";
-import { resolveOperatorSettings, resolveSettings, withLegacyEnv } from "@danaco-code-cli/config/index.ts";
+import { resolveOperatorSettings, resolveSettings } from "@danaco-code-cli/config/index.ts";
 import type { EnvSource } from "@danaco-code-cli/config/index.ts";
 import { readFileSync } from "node:fs";
 import { createEngineHooks, permissionHookPort } from "@danaco-code-cli/engine/hooks/session-hooks.ts";
@@ -144,7 +144,7 @@ async function mcpServe(argv: string[], effectiveEnv: EnvSource, cwd: string): P
 async function doctorMode(argv: string[], env: EnvSource): Promise<number | undefined> {
   if (argv[0] !== "doctor") return undefined;
   const cwd = process.cwd();
-  const effectiveEnv = withLegacyEnv(resolveSettings(env, readSettingsFile, cwd, userConfigDirectory(env)));
+  const effectiveEnv = resolveSettings(env, readSettingsFile, cwd, userConfigDirectory(env));
   return runDoctor(argv.slice(1), { env: effectiveEnv, cwd, version: VERSION, out: (line) => process.stdout.write(line + "\n") });
 }
 
@@ -152,7 +152,7 @@ async function doctorMode(argv: string[], env: EnvSource): Promise<number | unde
 async function mcpMode(argv: string[], env: EnvSource): Promise<number | undefined> {
   if (argv[0] !== "mcp") return undefined;
   const cwd = process.cwd();
-  const effectiveEnv = withLegacyEnv(resolveSettings(env, readSettingsFile, cwd, userConfigDirectory(env)));
+  const effectiveEnv = resolveSettings(env, readSettingsFile, cwd, userConfigDirectory(env));
   if (argv[1] === "serve") return mcpServe(argv.slice(1), effectiveEnv, cwd);
   const result = runMcpCommand(argv.slice(1), defaultMcpCliDeps(effectiveEnv, cwd));
   for (const line of result.lines) process.stdout.write(line + "\n");
@@ -499,7 +499,7 @@ async function serviceMode(
     return 1;
   }
   const cwd = process.cwd();
-  const effectiveEnv = withMcpConfigFlags(withLegacyEnv(resolveSettings(env, readSettingsFile, cwd, userConfigDirectory(env))), options.mcpConfig, options.strictMcpConfig);
+  const effectiveEnv = withMcpConfigFlags(resolveSettings(env, readSettingsFile, cwd, userConfigDirectory(env)), options.mcpConfig, options.strictMcpConfig);
   const plan = planLaunch(options, effectiveEnv, cwd, false, options.print);
   if (plan.kind !== "open") {
     const message = plan.kind === "refuse" ? plan.message : nothingToResume();
@@ -510,7 +510,7 @@ async function serviceMode(
   const permissions = createPermissionRuntime(effectiveEnv, {
     cwd,
     home: homedir(),
-    trustedEnv: withLegacyEnv(resolveOperatorSettings(env, readSettingsFile, userConfigDirectory(env))),
+    trustedEnv: resolveOperatorSettings(env, readSettingsFile, userConfigDirectory(env)),
     ...permissionFlags(options),
     promptAvailable: checked.settings.inputFormat === "stream-json",
     hook: permissionHookPort(hooks, effectiveEnv),
@@ -582,7 +582,7 @@ async function resolveLaunch(argv: string[], env: EnvSource, cwd: string, ask: (
 async function sshMode(argv: string[], env: EnvSource): Promise<number | undefined> {
   if (!argv.some((value) => value === "--ssh" || value.startsWith("--ssh="))) return undefined;
   const cwd = process.cwd();
-  const effectiveEnv = withLegacyEnv(resolveSettings(env, readSettingsFile, cwd, homedir()));
+  const effectiveEnv = resolveSettings(env, readSettingsFile, cwd, homedir());
   return runSshMode(argv, {
     env: effectiveEnv,
     home: homedir(),
@@ -612,7 +612,7 @@ async function main(rawArgv: string[], baseEnv: EnvSource): Promise<number> {
   if (ssh !== undefined) return ssh;
   const { argv: remoteFreeArgv, flags: remoteFlags } = extractRemoteControlFlags(pluginArgv);
   const { argv: cloudFreeArgv, cloud } = extractCloudArgs(remoteFreeArgv);
-  const entry = await cloudEntryMode(cloudFreeArgv, cloud, () => withLegacyEnv(resolveSettings(env, readSettingsFile, process.cwd(), homedir())), VERSION, processLaunchIo());
+  const entry = await cloudEntryMode(cloudFreeArgv, cloud, () => resolveSettings(env, readSettingsFile, process.cwd(), homedir()), VERSION, processLaunchIo());
   if (entry.kind === "exit") return entry.code;
   const argv = entry.argv;
   const service = await serviceMode(argv, env);
@@ -636,7 +636,7 @@ async function main(rawArgv: string[], baseEnv: EnvSource): Promise<number> {
     return 2;
   }
   const cwd = process.cwd();
-  const effectiveEnv = withSessionFlags(withLegacyEnv(resolveSettings(env, readSettingsFile, cwd, userConfigDirectory(env))), args.options);
+  const effectiveEnv = withSessionFlags(resolveSettings(env, readSettingsFile, cwd, userConfigDirectory(env)), args.options);
   const interactive = args.print === undefined && process.stdin.isTTY === true;
   const reader = interactive ? createInterface({ input: process.stdin, output: process.stdout }) : undefined;
   const ask = reader ? (question: string) => reader.question(question) : undefined;
@@ -650,7 +650,7 @@ async function main(rawArgv: string[], baseEnv: EnvSource): Promise<number> {
     const runtime = createPermissionRuntime(effectiveEnv, {
       cwd,
       home: homedir(),
-      trustedEnv: withLegacyEnv(resolveOperatorSettings(env, readSettingsFile, userConfigDirectory(env))),
+      trustedEnv: resolveOperatorSettings(env, readSettingsFile, userConfigDirectory(env)),
       ...permissionFlags(args.options),
       promptAvailable: ask !== undefined,
       hook: permissionHookPort(hooks, effectiveEnv),
