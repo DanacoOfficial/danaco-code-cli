@@ -2844,6 +2844,19 @@ const REGISTRY_ENTRIES: readonly RegistryEntry[] = [
     execution: "brak",
   },
   {
+    name: "DANACO_CODE_CLI_LANGUAGE",
+    kind: "string",
+    fallback: null,
+    tab: "Code CLI / Pozostałe zmienne",
+    program: "danaco-code-cli",
+    description:
+      "Język komunikatów Code CLI: en (angielski) albo pl (polski). Ustawienie language w pliku danaco.settings.json daje tę samą zmienną. Brak wartości oznacza wybór według LC_ALL, LC_MESSAGES i LANG, a gdy żadna z nich nie wskazuje języka obsługiwanego, język angielski.",
+    effect:
+      "Zmiana obowiązuje od następnego uruchomienia Code CLI. Wartość spoza dopuszczalnego zbioru daje język angielski.",
+    execution: "brak",
+    allowed: ["en", "pl"],
+  },
+  {
     name: "DANACO_CODE_CLI_MACHINE_ID",
     kind: "string",
     fallback: null,

@@ -32,6 +32,12 @@ test("a full DANACO_ key is taken verbatim and a list becomes a comma-joined tex
   expect(flat.DANACO_CODE_CLI_AUTH_REDACT_LOGS).toBe("false");
 });
 
+test("a lower-case setting name maps to the upper-case variable name", () => {
+  const flat = flattenSettings({ language: "pl", permission: { always_allow: "*" } });
+  expect(flat.DANACO_CODE_CLI_LANGUAGE).toBe("pl");
+  expect(flat.DANACO_CODE_CLI_PERMISSION_ALWAYS_ALLOW).toBe("*");
+});
+
 test("discovered paths run from the home file down to the working directory", () => {
   const paths = discoverSettingsFiles("/users/op/project", "/users/op/.danaco");
   expect(paths[0]).toBe("/users/op/.danaco/danaco.settings.json");
