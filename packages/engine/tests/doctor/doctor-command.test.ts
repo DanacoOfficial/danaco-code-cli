@@ -13,7 +13,8 @@ import { afterEach, beforeEach, expect, test } from "bun:test";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { DOCTOR_USAGE, runDoctor, runDoctorChecks } from "@danaco-code-cli/engine/doctor/doctor-command.ts";
+import { doctorUsage, runDoctor, runDoctorChecks } from "@danaco-code-cli/engine/doctor/doctor-command.ts";
+import { useLanguage } from "@danaco-code-cli/i18n/catalog.ts";
 import type { DoctorDeps } from "@danaco-code-cli/engine/doctor/doctor-command.ts";
 
 let root = "";
@@ -53,13 +54,13 @@ function deps(overrides: Partial<DoctorDeps> = {}): DoctorDeps & { lines: string
 test("help prints the usage and exits with code 0", async () => {
   const d = deps();
   expect(await runDoctor(["--help"], d)).toBe(0);
-  expect(d.lines).toEqual([DOCTOR_USAGE]);
+  expect(d.lines).toEqual([doctorUsage()]);
 });
 
 test("an unknown argument prints the usage and exits with code 2", async () => {
   const d = deps();
   expect(await runDoctor(["--napraw"], d)).toBe(2);
-  expect(d.lines).toEqual([DOCTOR_USAGE]);
+  expect(d.lines).toEqual([doctorUsage()]);
 });
 
 test("a supported system reports its component target", async () => {
@@ -71,54 +72,67 @@ test("a supported system reports its component target", async () => {
 
 test("an unsupported system is an error", async () => {
   const checks = await runDoctorChecks(deps({ platform: "sunos", arch: "sparc" }));
-  expect(checks.find((item) => item.name === "System")?.state).toBe("błąd");
-  expect(checks.find((item) => item.name === "Komponenty")?.state).toBe("błąd");
+  expect(checks.find((item) => item.name === "System")?.state).toBe("error");
+  expect(checks.find((item) => item.name === "Components")?.state).toBe("error");
 });
 
 test("a missing credential is an error with the login hint", async () => {
   const checks = await runDoctorChecks(deps({ credentialSource: async () => null }));
-  const credential = checks.find((item) => item.name === "Poświadczenie");
-  expect(credential?.state).toBe("błąd");
+  const credential = checks.find((item) => item.name === "Credential");
+  expect(credential?.state).toBe("error");
   expect(credential?.detail).toContain("danaco-code login");
 });
 
 test("a failing credential store is reported instead of thrown", async () => {
-  const checks = await runDoctorChecks(deps({ credentialSource: async () => { throw new Error("magazyn zablokowany"); } }));
-  expect(checks.find((item) => item.name === "Poświadczenie")?.detail).toContain("magazyn zablokowany");
+  const checks = await runDoctorChecks(deps({ credentialSource: async () => { throw new Error("store locked"); } }));
+  expect(checks.find((item) => item.name === "Credential")?.detail).toContain("store locked");
 });
 
 test("missing product directories are warnings, not errors", async () => {
   const checks = await runDoctorChecks(deps());
-  const directories = checks.filter((item) => item.name.startsWith("Katalog: "));
+  const directories = checks.filter((item) => item.name.startsWith("Directory: "));
   expect(directories).toHaveLength(4);
-  for (const item of directories) expect(item.state).toBe("uwaga");
+  for (const item of directories) expect(item.state).toBe("warning");
 });
 
 test("missing components are listed by name", async () => {
   const checks = await runDoctorChecks(deps({ componentIssues: async () => ["ripgrep", "nurt"] }));
-  const components = checks.find((item) => item.name === "Komponenty");
-  expect(components?.state).toBe("błąd");
+  const components = checks.find((item) => item.name === "Components");
+  expect(components?.state).toBe("error");
   expect(components?.detail).toContain("ripgrep, nurt");
 });
 
 test("no configured MCP servers is reported as ok", async () => {
   const checks = await runDoctorChecks(deps());
-  const mcp = checks.find((item) => item.name === "Serwery MCP");
+  const mcp = checks.find((item) => item.name === "MCP servers");
   expect(mcp?.state).toBe("ok");
-  expect(mcp?.detail).toBe("brak skonfigurowanych serwerów");
+  expect(mcp?.detail).toBe("no servers configured");
 });
 
 test("a healthy installation prints marked lines and exits with code 0", async () => {
   const d = deps();
   expect(await runDoctor([], d)).toBe(0);
-  expect(d.lines[0]).toBe("[ok]    Danaco Code: 1.1.0");
-  expect(d.lines.at(-1)).toBe("Wynik: bez błędów (uwagi: 4).");
+  expect(d.lines[0]).toBe("[ok]      Danaco Code: 1.1.0");
+  expect(d.lines.at(-1)).toBe("Result: no errors (warnings: 4).");
 });
 
 test("any error makes the exit code 1 and the summary counts it", async () => {
   const d = deps({ credentialSource: async () => null });
   expect(await runDoctor([], d)).toBe(1);
-  expect(d.lines.some((line) => line.startsWith("[błąd]  Poświadczenie: "))).toBe(true);
+  expect(d.lines.some((line) => line.startsWith("[error]   Credential: "))).toBe(true);
+  expect(d.lines.at(-1)).toBe("Result: errors: 1, warnings: 4.");
+});
+
+test("the report follows the process language with aligned marks", async () => {
+  const d = deps({ credentialSource: async () => null });
+  useLanguage("pl");
+  try {
+    expect(await runDoctor([], d)).toBe(1);
+  } finally {
+    useLanguage("en");
+  }
+  expect(d.lines[0]).toBe("[ok]    Danaco Code: 1.1.0");
+  expect(d.lines.some((line) => line.startsWith("[błąd]  Poświadczenie: nie zalogowano"))).toBe(true);
   expect(d.lines.at(-1)).toBe("Wynik: błędy: 1, uwagi: 4.");
 });
 
