@@ -30,7 +30,7 @@ Każda praca ma kryterium odbioru; wydanie następuje po spełnieniu wszystkich 
 | Składniki | Code CLI (`packages/`), aplikacja CLI (`apps/cli`), aplikacja desktop (`apps/desktop`) |
 | Systemy | Linux x64 i Windows x64; plik wykonywalny, paczki komponentów i instalator desktop dla obu systemów; pozostałe systemy i architektury poza zakresem 1.0.0, decyzja o nich zapada po wydaniu |
 | Chmura Danaco | w zakresie: Danaco Environments (`/v1/code/environments`, `/v1/code/sessions`), program wykonawczy na maszynach Danaco (`/v1/code/runners`), kanały (`/v1/code/channels`), sterowanie zdalne i klient na telefon |
-| Brama danaco-code | istniejąca brama produktu; repozytorium nie zawiera implementacji bramy, a katalog `services/` pozostaje pusty |
+| Brama danaco-code | osobny projekt poza tym repozytorium; to repozytorium obejmuje wyłącznie Code CLI SDK/CLI i aplikacje, korzysta z bramy przez umowę interfejsu z `docs/api-address.md`, a katalog `services/` pozostaje pusty |
 | Okna oceniające `subcor` i `subver` | domyślnie włączone; konfigurowalne przez użytkownika: włączenie, sposób uruchamiania i częstotliwość ocen |
 | Nazwy modeli | użytkownik widzi wyłącznie oznaczenia modeli Danaco; oznaczenia modeli dostawcy nie występują w wyjściu terminala, protokole usługi, zdarzeniach, plikach sesji ani komunikatach błędów |
 
@@ -93,9 +93,11 @@ Kryterium odbioru: `bun audit` bez podatności o wadze high i critical, gitleaks
 
 Kryterium odbioru: test sesji terminalowej w pseudoterminalu dla każdej pozycji tabeli; próba całościowa na lokalnej usłudze zgodnej z umową interfejsu bez komunikatów po angielsku.
 
-### 4.3. Połączenie z istniejącą bramą
+### 4.3. Połączenie z bramą danaco-code
 
-- Porównanie umowy interfejsu (`docs/api-address.md`, `docs/danaco-code-gateway-contract.md`) z bramą: logowanie urządzenia, tokeny, Messages ze strumieniowaniem, wykaz modeli, `/v1/code/mcp`, przekazywanie plików, manifest i paczki komponentów, manifest aktualizacji oraz punkty `/v1/code/environments`, `/v1/code/sessions`, `/v1/code/runners`, `/v1/code/channels`.
+Brama danaco-code powstaje w osobnym projekcie. Zakres tego repozytorium to umowa interfejsu po stronie Code CLI, test zgodności kontraktu i wpisanie adresu bramy po jej udostępnieniu.
+
+- Przekazanie projektowi bramy umowy interfejsu (`docs/api-address.md`, `docs/danaco-code-gateway-contract.md`) obejmującej: logowanie urządzenia, tokeny, Messages ze strumieniowaniem, wykaz modeli, `/v1/code/mcp`, przekazywanie plików, manifest i paczki komponentów, manifest aktualizacji oraz punkty `/v1/code/environments`, `/v1/code/sessions`, `/v1/code/runners`, `/v1/code/channels`.
 - Wpisanie adresu bramy w `PRODUCT_API_URL`.
 - Test zgodności kontraktu uruchamiany na bramie testowej.
 
@@ -161,7 +163,7 @@ równolegle. Przegląd prawny (4.8) kończy się przed wydaniem kandydującym.
 
 | Decyzja | Wpływ |
 |---|---|
-| Adres istniejącej bramy danaco-code i dostęp do bramy testowej | prace 4.3, 4.4, 4.6 |
+| Adres publiczny bramy danaco-code i dostęp do bramy testowej, dostarczane przez projekt bramy | prace 4.3, 4.4, 4.6 |
 | Kolejne systemy i architektury po wydaniu 1.0.0 (arm64, macOS) | zakres wydań następnych, liczba paczek komponentów |
 | Repozytorium i technologia klienta na telefon; decyzja zapada po ukończeniu Code CLI SDK/CLI | praca 4.6 |
 | Certyfikat podpisu kodu dla Windows | prace 4.4 i 4.5 |
