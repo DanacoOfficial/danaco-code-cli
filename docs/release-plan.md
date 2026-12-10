@@ -31,7 +31,7 @@ Każda praca ma kryterium odbioru; wydanie następuje po spełnieniu wszystkich 
 | Systemy | Linux x64 i Windows x64; plik wykonywalny, paczki komponentów i instalator desktop dla obu systemów; pozostałe systemy i architektury poza zakresem 1.0.0, decyzja o nich zapada po wydaniu |
 | Chmura Danaco | w zakresie: Danaco Environments (`/v1/code/environments`, `/v1/code/sessions`), program wykonawczy na maszynach Danaco (`/v1/code/runners`), kanały (`/v1/code/channels`), sterowanie zdalne i klient na telefon |
 | Brama danaco-code | istniejąca brama produktu; repozytorium nie zawiera implementacji bramy, a katalog `services/` pozostaje pusty |
-| Okna oceniające `subcor` i `subver` | konfigurowalne przez użytkownika: włączenie, sposób uruchamiania i częstotliwość ocen |
+| Okna oceniające `subcor` i `subver` | domyślnie włączone; konfigurowalne przez użytkownika: włączenie, sposób uruchamiania i częstotliwość ocen |
 | Nazwy modeli | użytkownik widzi wyłącznie oznaczenia modeli Danaco; oznaczenia modeli dostawcy nie występują w wyjściu terminala, protokole usługi, zdarzeniach, plikach sesji ani komunikatach błędów |
 
 ## 2. Stan wyjściowy
@@ -163,8 +163,7 @@ równolegle. Przegląd prawny (4.8) kończy się przed wydaniem kandydującym.
 |---|---|
 | Adres istniejącej bramy danaco-code i dostęp do bramy testowej | prace 4.3, 4.4, 4.6 |
 | Kolejne systemy i architektury po wydaniu 1.0.0 (arm64, macOS) | zakres wydań następnych, liczba paczek komponentów |
-| Wartości domyślne okien oceniających `subcor` i `subver` | koszt i czas tury użytkownika |
-| Repozytorium i technologia klienta na telefon | praca 4.6 |
+| Repozytorium i technologia klienta na telefon; decyzja zapada po ukończeniu Code CLI SDK/CLI | praca 4.6 |
 | Certyfikat podpisu kodu dla Windows | prace 4.4 i 4.5 |
 
 <!-- Copyright (c) 2026 Danaco Official | Danaco Holding Group Sp. z o.o. All rights reserved. -->
