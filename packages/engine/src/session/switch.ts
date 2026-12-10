@@ -17,6 +17,7 @@ import { readEngineKeys } from "../engine/keys.ts";
 import { readSession, sessionPlace, sessionsOfDirectory, sessionsTitled } from "./locate.ts";
 import type { SessionPlace, SessionSummary } from "./locate.ts";
 import { diskPorts, openSessionStore } from "./store.ts";
+import { t } from "@danaco-code-cli/i18n/catalog.ts";
 
 /** To pozycja wykazu sesji: identyfikator sesji, tytuł oraz znacznik czasu ostatniej aktywności. */
 interface SessionListing {
@@ -54,11 +55,11 @@ const BRANCH_SUFFIX = " (Branch";
 const DEFAULT_TITLE = "Conversation";
 
 function listingLine(session: SessionListing): string {
-  return "  " + session.sessionId + "  " + (session.title ?? "(untitled)") + "  (" + new Date(session.lastActivity).toISOString() + ")";
+  return "  " + session.sessionId + "  " + (session.title ?? t("session.untitled")) + "  (" + new Date(session.lastActivity).toISOString() + ")";
 }
 
 function notFound(value: string): string {
-  return "No conversation found with session ID: " + value;
+  return t("session.not_found", { id: value });
 }
 
 /**
@@ -73,15 +74,15 @@ function notFound(value: string): string {
 function chooseResume(directory: SessionDirectory, value: string | undefined): ResumeChoice {
   if (value === undefined || value.trim() === "") {
     const recent = directory.recent(RESUME_LIST_LIMIT);
-    if (recent.length === 0) return { kind: "text", text: "No saved conversations in this directory.", error: false };
-    return { kind: "text", text: ["Recent conversations (resume with /resume <id>):", ...recent.map(listingLine)].join("\n"), error: false };
+    if (recent.length === 0) return { kind: "text", text: t("session.none_saved"), error: false };
+    return { kind: "text", text: [t("session.recent_title"), ...recent.map(listingLine)].join("\n"), error: false };
   }
   const found = directory.find(value.trim());
   const only = found[0];
   if (found.length === 1 && only !== undefined) return { kind: "open", session: only };
   if (found.length === 0) return { kind: "text", text: notFound(value.trim()), error: true };
-  const lines = found.map((session) => "  " + session.sessionId + "  (modified " + new Date(session.lastActivity).toISOString() + ")");
-  return { kind: "text", text: ['"' + value.trim() + '" matches ' + String(found.length) + " sessions. Pass one of these session IDs to disambiguate:", ...lines].join("\n"), error: true };
+  const lines = found.map((session) => t("session.match_line", { id: session.sessionId, time: new Date(session.lastActivity).toISOString() }));
+  return { kind: "text", text: [t("session.matches", { value: value.trim(), matches: String(found.length) }), ...lines].join("\n"), error: true };
 }
 
 /**
@@ -112,15 +113,15 @@ function branchTitle(base: string | undefined, requested: string | undefined, ta
  * @returns Tekst komunikatu dla Operatora.
  */
 function resumedText(sessionId: string, title: string | undefined): string {
-  return "Resumed session " + sessionId + (title === undefined ? "" : " (" + title + ")") + ".";
+  return title === undefined ? t("session.resumed", { id: sessionId }) : t("session.resumed_titled", { id: sessionId, title });
 }
 
 function forkedText(sessionId: string): string {
-  return "Forked conversation into session " + sessionId + ". Resume it with: /resume " + sessionId;
+  return t("session.forked", { id: sessionId });
 }
 
 function branchedText(title: string, sessionId: string, previous: string): string {
-  return 'Branched conversation "' + title + '". You are now in the new branch (session ' + sessionId + "). Use /resume " + previous + " to return to the original, or run danaco-code -r " + previous + " in a new terminal.";
+  return t("session.branched", { title, id: sessionId, previous });
 }
 
 /**
@@ -135,7 +136,7 @@ function branchedText(title: string, sessionId: string, previous: string): strin
 function resumeSwitch(switcher: SessionSwitcher, current: string, value: string | undefined): SwitchOutcome {
   const choice = chooseResume(switcher.directory(), value);
   if (choice.kind === "text") return { text: choice.text, error: choice.error };
-  if (choice.session.sessionId === current) return { text: "This conversation is already open.", error: false };
+  if (choice.session.sessionId === current) return { text: t("session.already_open"), error: false };
   return { text: resumedText(choice.session.sessionId, choice.session.title), error: false, open: { sessionId: choice.session.sessionId } };
 }
 
@@ -152,7 +153,7 @@ async function forkSwitch(switcher: SessionSwitcher, current: string, prompt: st
   const forked = await switcher.fork(current, "fork");
   if (prompt === undefined) return { text: forkedText(forked), error: false };
   const started = switcher.startTurn(forked, prompt);
-  const note = started ? "The prompt runs in the forked session in the background." : "The prompt could not be started in the forked session.";
+  const note = started ? t("session.fork_prompt_started") : t("session.fork_prompt_failed");
   return { text: forkedText(forked) + "\n" + note, error: !started };
 }
 

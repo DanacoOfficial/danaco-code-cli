@@ -17,7 +17,7 @@ import { parseCliArguments } from "@danaco-code-cli/engine/service/cli-args.ts";
 import { sideQuestionAnswer, sideQuestionArguments } from "@danaco-code-cli/engine/service/side-question.ts";
 import { messageTexts, openSandbox, runCli, runService, runTerminal, screen, sessionIds, transcriptFile, userRow } from "./cli-runner.ts";
 import type { SessionSandbox } from "./cli-runner.ts";
-import { NOTHING_TO_RESUME, sessionLaunchFrom } from "@danaco-code-cli/engine/session/launch.ts";
+import { nothingToResume, sessionLaunchFrom } from "@danaco-code-cli/engine/session/launch.ts";
 import type { LaunchPlan } from "@danaco-code-cli/engine/session/launch.ts";
 import { latestSession, readSession, sessionsOfDirectory } from "@danaco-code-cli/engine/session/locate.ts";
 import type { SessionPlace } from "@danaco-code-cli/engine/session/locate.ts";
@@ -180,7 +180,7 @@ describe("resolving session flags", () => {
     expect(listed.kind === "pick" ? listed.open(ID_A) : undefined).toEqual({ kind: "resume", target: { sessionId: ID_A }, fork: false, persist: true });
     const searched = plan(["--resume", "deploy"], true);
     expect(searched.kind === "pick" ? searched.sessions.length : 0).toBe(1);
-    expect(refusal(["--resume", "absent"], true)).toBe(NOTHING_TO_RESUME);
+    expect(refusal(["--resume", "absent"], true)).toBe(nothingToResume());
   });
 
   test("a session of another working directory is refused in the terminal with the command that resumes it", () => {

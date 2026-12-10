@@ -16,6 +16,7 @@ import type { TurnRecord } from "../engine/turns.ts";
 import { TranscriptChain, contentText } from "./entries.ts";
 import type { ConversationFields } from "./entries.ts";
 import type { TranscriptEntry } from "./types.ts";
+import { t } from "@danaco-code-cli/i18n/catalog.ts";
 
 /** To nazwa starszego pliku historii rozmowy podlegającego migracji. */
 const LEGACY_FILE = "history.json";
@@ -47,11 +48,11 @@ function readLegacyHistory(path: string): LegacyHistory {
   try {
     parsed = JSON.parse(readFileSync(path, "utf-8"));
   } catch (failure) {
-    throw new DanacoError("ERR_ENGINE_RESUME", `No saved conversation could be read from ${path}.`, { cause: failure });
+    throw new DanacoError("ERR_ENGINE_RESUME", t("session.read_failed", { path }), { cause: failure });
   }
   const history = (typeof parsed === "object" && parsed !== null ? parsed : {}) as Partial<LegacyHistory>;
   if (typeof history.version !== "number" || !LEGACY_VERSIONS.includes(history.version) || !Array.isArray(history.messages)) {
-    throw new DanacoError("ERR_ENGINE_RESUME", `The saved conversation in ${path} has an unsupported format.`);
+    throw new DanacoError("ERR_ENGINE_RESUME", t("session.unsupported_format", { path }));
   }
   return history as LegacyHistory;
 }

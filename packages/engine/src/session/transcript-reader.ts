@@ -26,6 +26,7 @@ import type {
   TranscriptEntry,
   UserEntry,
 } from "./types.ts";
+import { t } from "@danaco-code-cli/i18n/catalog.ts";
 
 const TITLE_LENGTH = 100;
 const FALLBACK_WINDOW_MS = 5000;
@@ -85,7 +86,7 @@ function readTranscriptFile(path: string): ParsedTranscript {
 }
 
 function brokenChain(path: string): DanacoError {
-  return new DanacoError("ERR_ENGINE_RESUME", `The saved conversation in ${path} has a broken entry chain.`);
+  return new DanacoError("ERR_ENGINE_RESUME", t("session.broken_chain", { path }));
 }
 
 function conversationOf(entries: readonly TranscriptEntry[]): Map<string, ConversationEntry> {
@@ -356,7 +357,7 @@ function resumeLeaf(parsed: ParsedTranscript, at: string, dropsTurn: string | un
   const leaf = leafOf(parsed.entries);
   const chain = leaf === undefined ? [] : chainTo(byUuid, leaf);
   const position = chain.findIndex((entry) => entry.uuid === at);
-  if (position === -1) throw new DanacoError("ERR_ENGINE_RESUME", `No message found with message.uuid of: ${at}`);
+  if (position === -1) throw new DanacoError("ERR_ENGINE_RESUME", t("session.message_missing", { id: at }));
   if (dropsTurn === undefined) return at;
   const reason = droppedTurnRefusal(chain.slice(position + 1), dropsTurn);
   if (reason === undefined) return at;
