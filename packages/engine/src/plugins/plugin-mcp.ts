@@ -43,8 +43,6 @@ function tokenMap(vars: SubstitutionVars): Record<string, string> {
   return {
     [TOKEN_PLUGIN_ROOT]: vars.pluginRoot,
     [TOKEN_PROJECT_DIR]: vars.projectDir,
-    CLAUDE_PLUGIN_ROOT: vars.pluginRoot,
-    CLAUDE_PROJECT_DIR: vars.projectDir,
   };
 }
 

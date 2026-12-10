@@ -1167,7 +1167,7 @@ const REGISTRY_ENTRIES: readonly RegistryEntry[] = [
     tab: "Code CLI / Kontekst",
     program: "danaco-code-cli",
     description:
-      "Procent okna efektywnego (okna kompakcji pomniejszonego o rezerwę wyjścia), przy którym zaczyna się kompakcja automatyczna, w zakresie od 1 do 100. Próg jest mniejszą z dwóch wartości: tym procentem okna efektywnego i progiem domyślnym, czyli oknem efektywnym pomniejszonym o DANACO_CODE_CLI_CONTEXT_COMPACT_HEADROOM_TOKENS. Zmienna nie ma wartości domyślnej; wartość pusta albo spoza zakresu nie zmienia progu. Odpowiada zmiennej CLAUDE_AUTOCOMPACT_PCT_OVERRIDE.",
+      "Procent okna efektywnego (okna kompakcji pomniejszonego o rezerwę wyjścia), przy którym zaczyna się kompakcja automatyczna, w zakresie od 1 do 100. Próg jest mniejszą z dwóch wartości: tym procentem okna efektywnego i progiem domyślnym, czyli oknem efektywnym pomniejszonym o DANACO_CODE_CLI_CONTEXT_COMPACT_HEADROOM_TOKENS. Zmienna nie ma wartości domyślnej; wartość pusta albo spoza zakresu nie zmienia progu.",
     effect:
       "Zmiana obowiązuje od następnej sesji.",
     execution: "brak",
@@ -1179,7 +1179,7 @@ const REGISTRY_ENTRIES: readonly RegistryEntry[] = [
     tab: "Code CLI / Kontekst",
     program: "danaco-code-cli",
     description:
-      "Rozmiar okna kontekstu w tokenach, od którego liczy się próg kompakcji automatycznej, na przykład 200k, 1m albo 200000. Wartość większa niż okno modelu jest ograniczana do okna modelu, a wartość spoza przedziału od DANACO_CODE_CLI_CONTEXT_WINDOW_MIN_TOKENS do DANACO_CODE_CLI_CONTEXT_WINDOW_MAX_TOKENS do granicy przedziału. Przy ustawionym oknie (źródło env) kompakcja automatyczna biegnie przed żądaniem tury po przekroczeniu progu i zachowuje dosłownie ostatnią grupę rund rozmowy. Zmienna nie ma wartości domyślnej; bez niej obowiązuje okno modelu z katalogu modeli, a przy źródle okna auto kompakcję uruchamia dopiero odpowiedź prompt is too long. Odpowiada zmiennej CLAUDE_CODE_AUTO_COMPACT_WINDOW.",
+      "Rozmiar okna kontekstu w tokenach, od którego liczy się próg kompakcji automatycznej, na przykład 200k, 1m albo 200000. Wartość większa niż okno modelu jest ograniczana do okna modelu, a wartość spoza przedziału od DANACO_CODE_CLI_CONTEXT_WINDOW_MIN_TOKENS do DANACO_CODE_CLI_CONTEXT_WINDOW_MAX_TOKENS do granicy przedziału. Przy ustawionym oknie (źródło env) kompakcja automatyczna biegnie przed żądaniem tury po przekroczeniu progu i zachowuje dosłownie ostatnią grupę rund rozmowy. Zmienna nie ma wartości domyślnej; bez niej obowiązuje okno modelu z katalogu modeli, a przy źródle okna auto kompakcję uruchamia dopiero odpowiedź prompt is too long.",
     effect:
       "Zmiana obowiązuje od następnej sesji. Wartość nieczytelna jest pomijana.",
     execution: "brak",
@@ -1227,7 +1227,7 @@ const REGISTRY_ENTRIES: readonly RegistryEntry[] = [
     tab: "Code CLI / Kontekst",
     program: "danaco-code-cli",
     description:
-      "Zajętość kontekstu w tokenach, od której obowiązuje poziom blokady, zamiast wartości wyznaczonej z okna modelu. Przy wyłączonej kompakcji automatycznej albo ustawionym oknie kompakcji poziom blokady kończy turę bez żądania z powodem blocking_limit. Zmienna nie ma wartości domyślnej. Odpowiada zmiennej CLAUDE_CODE_BLOCKING_LIMIT_OVERRIDE.",
+      "Zajętość kontekstu w tokenach, od której obowiązuje poziom blokady, zamiast wartości wyznaczonej z okna modelu. Przy wyłączonej kompakcji automatycznej albo ustawionym oknie kompakcji poziom blokady kończy turę bez żądania z powodem blocking_limit. Zmienna nie ma wartości domyślnej.",
     effect:
       "Zmiana obowiązuje od następnej sesji. Wartość nieczytelna albo niedodatnia jest pomijana.",
     execution: "brak",

@@ -11,7 +11,7 @@
 
 import { afterAll, expect, test } from "bun:test";
 import { join } from "node:path";
-import { resolveOperatorSettings, resolveSettings, withLegacyEnv } from "@danaco-code-cli/config/index.ts";
+import { resolveOperatorSettings, resolveSettings } from "@danaco-code-cli/config/index.ts";
 import type { EnvSource } from "@danaco-code-cli/config/index.ts";
 import { createPermissionRuntime, defaultGateHost, gateContextFromConfig, subagentGateContext } from "@danaco-code-cli/engine/permissions/context.ts";
 import type { GateHost, PermissionRuntime } from "@danaco-code-cli/engine/permissions/context.ts";
@@ -40,8 +40,8 @@ function fileReader(path: string): string | undefined {
 
 /** Funkcja dotyczy: stan zbudowany jak w punkcie wejścia: środowisko pełne z plikami projektu oraz środowisko operatora bez nich. */
 function launched(local: Workspace, env: EnvSource, host: Partial<GateHost> = {}): PermissionRuntime {
-  const full = withLegacyEnv(resolveSettings({ DANACO_CODE_CLI_CODE_CONFIG_DIR: join(local.home, ".danaco"), ...env }, fileReader, local.cwd, join(local.home, ".danaco")));
-  const trustedEnv = withLegacyEnv(resolveOperatorSettings({ DANACO_CODE_CLI_CODE_CONFIG_DIR: join(local.home, ".danaco"), ...env }, fileReader, join(local.home, ".danaco")));
+  const full = resolveSettings({ DANACO_CODE_CLI_CODE_CONFIG_DIR: join(local.home, ".danaco"), ...env }, fileReader, local.cwd, join(local.home, ".danaco"));
+  const trustedEnv = resolveOperatorSettings({ DANACO_CODE_CLI_CODE_CONFIG_DIR: join(local.home, ".danaco"), ...env }, fileReader, join(local.home, ".danaco"));
   return createPermissionRuntime(full, { cwd: local.cwd, home: local.home, trustedEnv, ...host });
 }
 

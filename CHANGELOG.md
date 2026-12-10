@@ -65,6 +65,11 @@ Format według [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/), w
 
 ### Removed
 
+- Warstwa zgodności zmiennych środowiska (`packages/config/src/compat.ts`, `withLegacyEnv`): Code CLI czyta wyłącznie nazwy
+  `DANACO_CODE_CLI_*` i nazwy narzucone przez dostawcę Code CLI z przedrostkiem `DANACO_`; nazwy `ANTHROPIC_*` i `CLAUDE_*` nie są już
+  czytane ani wymieniane w wykazie. Pluginy: tokeny `${CLAUDE_PLUGIN_ROOT}` i `${CLAUDE_PROJECT_DIR}` oraz katalog manifestu `.claude-plugin/`
+  nie są już obsługiwane; obowiązują `${DANACO_PLUGIN_ROOT}`, `${DANACO_PROJECT_DIR}` i `.danaco-plugin/`.
+
 - Workflowy GitHub Actions i konfiguracja Dependabot: weryfikacja jest wyłącznie lokalna.
 - Literały ścieżek i nazw hosta serwera z kodu, dokumentacji i testów.
 
