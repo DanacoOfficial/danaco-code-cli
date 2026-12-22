@@ -1,47 +1,76 @@
+<p align="right"><b>English</b> · <a href="README.pl.md">Polski</a></p>
+
+<a href="https://code.danaco-group.pl"><img src="gallery/showcase/hero.webp" alt="Danaco Code CLI: understand, plan, execute, verify" width="100%"></a>
+
 <p align="center">
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="assets/banner-dark.png">
-  <img src="assets/banner.png" alt="Danaco Code CLI" width="100%">
-</picture>
+  <a href="https://code.danaco-group.pl"><b>Website</b></a> ·
+  <a href="https://code.danaco-group.pl/docs/"><b>Documentation</b></a> ·
+  <a href="docs/features.md"><b>Features</b></a> ·
+  <a href="docs/security.md"><b>Security</b></a>
 </p>
 
-# Danaco Code CLI
+Danaco Code CLI is a coding agent for Linux and Windows. It starts in the directory of your project, reads the files, proposes a plan, does the work within the permissions you set and reports what it changed.
 
-The command-line application and SDK of the Danaco Agent runtime for Linux and Windows.
+## Give it a task
 
-[Polski](README.pl.md)
+```sh
+cd ~/app
+danaco "add input validation to the signup form and run the tests"
+```
 
-## Who it is for
+## Four steps of every task
 
-Developers and companies that run AI agents for software work on their own infrastructure.
+<img src="gallery/showcase/four-steps.webp" alt="Understand, plan, execute, verify" width="100%">
 
-## Key features
+The mark of Code CLI has four bands, one for each step. The steps always come in the same order.
 
-- Interactive and scripted agent sessions in the terminal
-- SDK for embedding the agent runtime
-- Models, endpoints and paths configured through environment variables
-- Linux and Windows
+## In the terminal
 
-## Status
+<img src="gallery/motion/terminal.webp" alt="danaco --version and danaco --help in version 0.1.0" width="100%">
 
-Version 0.1, before the first public release.
+The interface speaks English and Polish.
 
-## Documentation
+## One command away
 
-- [Product description](docs/product.md)
-- [Architecture overview](docs/architecture.md)
+<img src="gallery/showcase/commands.webp" alt="Commands for sessions, background work, other machines, tools, reviews and updates" width="100%">
 
-## Availability
+[All features](docs/features.md)
 
-Proprietary application. Source code is not published.
-Website: https://www.danaco-group.pl
+## You set the limits
+
+| Mode | What the agent does |
+|---|---|
+| `default` | asks before a change |
+| `plan` | only plans and changes nothing |
+| `acceptEdits` | edits files without a question |
+| `dontAsk` | follows your rules and refuses the rest |
+| `auto` | follows your rules and the automatic mode |
+| `bypassPermissions` | asks nothing; for trusted directories only |
+
+[More about security](docs/security.md)
+
+## Terminal and desktop
+
+The desktop application Danaco Code runs on the same engine. One window holds the sessions, the conversation, the files, the editor, the terminal, the Git panel and a browser. [Read about the desktop application](https://code.danaco-group.pl/product/desktop-app/)
+
+## The whole product online
+
+<a href="https://code.danaco-group.pl"><img src="gallery/motion/website.webp" alt="Scrolling through code.danaco-group.pl" width="100%"></a>
+
+## Good to know
+
+- Version 0.1.0 is an early release, before the stable version.
+- The agent works with the models of Danaco Agent through the Danaco gateway and needs a Danaco account.
+- Linux on x64 and arm64, Windows on x64.
 
 ## Contact
 
-Questions, demonstrations, licences and purchase of the project: support@danaco-group.pl.
-Public questions and ideas: [Discussions](https://github.com/DanacoOfficial/danaco-code-cli/discussions).
-Security: see [SECURITY.md](SECURITY.md).
+| | |
+|---|---|
+| **Licences, demonstrations** | [support@danaco-group.pl](mailto:support@danaco-group.pl) |
+| **Questions and ideas** | [Discussions](https://github.com/DanacoOfficial/danaco-code-cli/discussions) |
+| **Security reports** | [Security policy](SECURITY.md) |
 
 ## License
 
-Copyright (c) 2026 Danaco Holding Group Sp. z o.o. All rights reserved. See [LICENSE](LICENSE).
+Copyright © 2026 Danaco Holding Group Sp. z o.o. All rights reserved. The source code is private. See [LICENSE](LICENSE).
