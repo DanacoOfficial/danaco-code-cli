@@ -1,0 +1,21 @@
+#!/usr/bin/env bash
+# Copyright (c) 2026 Danaco Official | Danaco Holding Group Sp. z o.o. All rights reserved.
+# Use is subject to license terms: see the LICENSE file or https://www.danaco-group.pl
+# https://github.com/DanacoOfficial | support@danaco-group.pl
+#
+# Module:           .githooks/commit-msg
+# Responsibility:   Commit-msg hook: checks the message of a new commit against Conventional Commits and the DCO sign-off.
+# Dependencies:     tools/ci/check-commits.sh
+# Author:           Danaco Official
+# Version:          0.1.0, 2026-12-23
+# License:          see the LICENSE file or https://www.danaco-group.pl
+
+# Commit-msg hook: the message follows docs/conventions/commits.md; merge and revert messages created by git are accepted.
+set -euo pipefail
+
+root=$(git rev-parse --show-toplevel)
+exec "$root/tools/ci/check-commits.sh" --message "$1"
+
+# Copyright (c) 2026 Danaco Official | Danaco Holding Group Sp. z o.o. All rights reserved.
+# Use is subject to license terms: see the LICENSE file or https://www.danaco-group.pl
+# Support: support@danaco-group.pl
