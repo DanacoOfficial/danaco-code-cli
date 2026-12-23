@@ -1,0 +1,26 @@
+{
+  "schema": "danaco.project-standard/1",
+  "profile": "archiwum",
+  "mode": "report",
+  "host_independent": false,
+  "root_allow": [],
+  "case_exempt": [],
+  "header_exempt": [
+    "vendor/**",
+    "third_party/**",
+    "**/node_modules/**",
+    "**/testdata/**",
+    "**/fixtures/**",
+    "**/golden/**",
+    "**/__snapshots__/**",
+    "**/*.min.*",
+    "**/*-lock.yaml",
+    "**/*.lock",
+    "README.md",
+    "README.pl.md",
+    "docs/**",
+    "assets/**",
+    "gallery/**",
+    "design/**"
+  ]
+}

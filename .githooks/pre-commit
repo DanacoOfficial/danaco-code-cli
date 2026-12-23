@@ -1,0 +1,43 @@
+#!/usr/bin/env bash
+# Copyright (c) 2026 Danaco Official | Danaco Holding Group Sp. z o.o. All rights reserved.
+# Use is subject to license terms: see the LICENSE file or https://www.danaco-group.pl
+# https://github.com/DanacoOfficial | support@danaco-group.pl
+#
+# Module:           .githooks/pre-commit
+# Responsibility:   Pre-commit hook: adds the producer header to the staged files that lack it, then runs the pre-commit level of the local verification (headers, static analysis, configurability, standard, gitleaks).
+# Dependencies:     tools/standard/add-headers.py, tools/git-test/git-test.py
+# Author:           Danaco Official
+# Version:          0.1.0, 2026-12-23
+# License:          see the LICENSE file or https://www.danaco-group.pl
+
+# Pre-commit hook: a staged file without the producer header gets it from tools/standard/add-headers.py (the header is added, not required),
+# then the pre-commit level of the full local verification (a few seconds) runs on the staged changes. The findings are printed and do not
+# stop the commit; only the project's own checks may reject it.
+set -euo pipefail
+
+root=$(git rev-parse --show-toplevel)
+cd "$root"
+
+# Files with changes that are not staged are left out: adding the header would stage those changes too.
+header_files=()
+while IFS= read -r -d '' file; do
+  if git diff --quiet -- "$file"; then
+    header_files+=("$file")
+  fi
+done < <(git diff --cached --name-only --diff-filter=AM -z)
+if [ "${#header_files[@]}" -gt 0 ] && [ -f tools/standard/add-headers.py ]; then
+  version=$(sed -n 's/^## \[\([0-9][0-9.]*\)\].*/\1/p' CHANGELOG.md 2>/dev/null | head -n 1 || true)
+  python3 -I tools/standard/add-headers.py --root "$root" --write --version "${version:-0.1.0}" "${header_files[@]}" >/dev/null 2>&1 || true
+  git add -- "${header_files[@]}"
+fi
+
+python3 -I tools/git-test/git-test.py --root "$root" --level pre-commit --mode report
+
+# The project's own checks.
+if [ -f .githooks/project/pre-commit ]; then
+  bash .githooks/project/pre-commit
+fi
+
+# Copyright (c) 2026 Danaco Official | Danaco Holding Group Sp. z o.o. All rights reserved.
+# Use is subject to license terms: see the LICENSE file or https://www.danaco-group.pl
+# Support: support@danaco-group.pl
